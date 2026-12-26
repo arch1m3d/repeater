@@ -1,0 +1,7 @@
+# built files
+/dist/
+/repeater
+/repeater*.exe
+
+# local only
+/Claude outputs/

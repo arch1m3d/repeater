@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<title>Repeater</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="root">
+  <header id="bar">
+    <nav id="tabs" aria-label="Pages"></nav>
+    <div id="tools">
+      <button id="status" type="button"><i></i><span></span></button>
+      <button id="b-display" type="button">Passive display</button>
+      <button id="b-edit" type="button">Edit layout</button>
+      <button id="b-settings" type="button">Settings</button>
+      <button id="b-full" type="button">Full screen</button>
+    </div>
+  </header>
+  <div id="alerts" role="alert"></div>
+  <main id="stage" tabindex="-1"></main>
+  <aside id="side" hidden></aside>
+</div>
+<button id="b-bar" type="button" hidden>Show bar</button>
+<div id="toasts" role="status"></div>
+<noscript>Repeater needs JavaScript.</noscript>
+<script type="module" src="app.js"></script>
+</body>
+</html>

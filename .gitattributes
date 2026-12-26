@@ -1,0 +1,11 @@
+* text=auto
+*.go text eol=lf
+*.js text eol=lf
+*.mjs text eol=lf
+*.css text eol=lf
+*.sh text eol=lf
+*.proto -text
+*.png binary
+*.jpg binary
+*.webp binary
+*.woff2 binary

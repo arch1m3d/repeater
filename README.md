@@ -10,13 +10,13 @@ In a cockpit, a repeater is an instrument that shows a second copy of what the m
 
 ## Two views
 
-**The passive display** is made to be looked at. It fills the screen and changes with what you do: flight, combat, landing, quantum travel, on foot. The border flashes red when your ship is hit, and an incoming missile takes over everything.
+**The passive display** is made to be looked at. It fills the screen and changes with what you do: flight, combat, landing, quantum travel, on foot. It shows when you heal, repair, refuel or lose a shield. The border flashes red when your ship is hit, and an incoming missile takes over everything.
 
 | | |
 |---|---|
 | ![Missile alert across the whole screen](docs/images/display-missile.webp) | ![Combat: shield faces, hull, weapons and decoys](docs/images/display-combat.webp) |
 | ![Landing: height above ground, gear and doors](docs/images/display-landing.webp) | ![Quantum travel: destination and countdown](docs/images/display-quantum.webp) |
-| ![Flight: speed ring, altitude, shields and fuel](docs/images/display-flight.webp) | ![On foot: heart rate, vitals and surroundings](docs/images/display-foot.webp) |
+| ![Flight: speed ring, altitude, shields and fuel](docs/images/display-flight.webp) | ![On foot, healing: heart rate, vitals and surroundings](docs/images/display-foot.webp) |
 
 **The dashboard** is yours to build. Seven pages to start with, about 50 ready-made instruments, and buttons for the actions the game allows.
 

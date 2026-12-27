@@ -33,6 +33,13 @@ function fitLabels(box, labels, status, W, H, cols, rows, scale, holo) {
   css(box, '--fs', (Math.max(8, Math.min(21, wrap ? b : a)) * scale).toFixed(1) + 'px');
   css(box, '--wrap', wrap ? 'normal' : 'nowrap');
 }
+// filling tells whether a level is on its way up. It keeps saying so for a moment, because
+// a refill or a medical bed raises the value in small steps.
+function filling(o, v, now = performance.now()) {
+  if (v === undefined) { o.lv = undefined; return ''; }
+  if (o.lv !== undefined && v > o.lv + .0012) o.up = now + 900; else if (o.lv !== undefined && v < o.lv - .0012) o.up = 0;
+  o.lv = v; return o.up > now ? '1' : '';
+}
 const flag = (n, k, v) => { if (n['_' + k] !== v) { n['_' + k] = v; if (v === '' || v === false || v == null) delete n.dataset[k]; else n.dataset[k] = v; } };
 const css = (n, k, v) => { if (n['$' + k] !== v) { n['$' + k] = v; n.style.setProperty(k, v); } };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -116,7 +123,7 @@ TYPES.readout = {
 TYPES.radial = {
   name: 'Dial', opts: [FIELD, UNIT, DEC, ...RANGE, ...LIMITS],
   make(root, w, app) {
-    const s = svg('svg', { viewBox: '0 0 100 88', class: 'dial' });
+    const s = svg('svg', { viewBox: '0 0 100 92', class: 'dial' });
     const A0 = 215, SPAN = 250;
     const pt = (a, r) => { const t = (a - 90) * Math.PI / 180; return [50 + r * Math.cos(t), 48 + r * Math.sin(t)]; };
     const arc = (r, a, b) => { const p = pt(a, r), q = pt(b, r); return `M${p[0]} ${p[1]}A${r} ${r} 0 ${b - a > 180 ? 1 : 0} 1 ${q[0]} ${q[1]}`; };
@@ -193,6 +200,7 @@ TYPES.bars = {
           const [lo, hi] = range(app, single, r.fd, r.raw);
           const p = r.value === undefined ? 0 : clamp((r.value - lo) / (hi - lo), 0, 1);
           const z = lo < 0 ? clamp(-lo / (hi - lo), 0, 1) : 0;
+          if (r.fd.low && !r.fd.high && (r.fd.kind === 'ratio' || r.fd.kind === 'gauge')) flag(b.row, 'up', filling(b, r.value === undefined ? undefined : p));
           css(b.fill, '--a', (Math.min(z, p) * 100).toFixed(1) + '%');
           css(b.fill, '--b', (Math.abs(p - z) * 100).toFixed(1) + '%');
         }
@@ -225,6 +233,8 @@ TYPES.list = {
   },
 };
 
+// roomy drops the chosen number of columns where the labels would not be readable, as on a phone.
+const roomy = (W, cols, labels) => cols > 0 && W / cols < 14 + 8 * Math.max(...labels.map(l => Math.max(...l.split(' ').map(x => x.length)))) ? 0 : cols;
 function gridCols(n, w, h, want, ratio) {
   if (want > 0) return Math.min(want, Math.max(1, n));
   let best = 1, score = -1;
@@ -253,7 +263,7 @@ TYPES.lamps = {
     if (!ids.length) box.append(el('p', 'hint', 'Choose what this shows in the editor.'));
     return {
       resize(W, H) {
-        const c = gridCols(ids.length, W, H, w.opts.cols, 2.1);
+        const c = gridCols(ids.length, W, H, roomy(W, w.opts.cols, ids.map(id => labelOf(app, id))), 2.1);
         css(box, '--cols', String(c)); css(box, '--rows', String(Math.ceil(ids.length / c) || 1));
         fitLabels(box, ids.map(id => labelOf(app, id)), w.opts.words !== false, W, H, c, Math.ceil(ids.length / c) || 1, app.textScale * (w.scale || 1), app.holo);
       },
@@ -291,7 +301,7 @@ TYPES.pad = {
     if (!list.length) box.append(el('p', 'hint', 'Add buttons in the editor.'));
     return {
       resize(W, H) {
-        const c = gridCols(list.length, W, H, w.opts.cols, 2.1);
+        const c = gridCols(list.length, W, H, roomy(W, w.opts.cols, list.map(b => b.label || F.actionLabel(b.action))), 2.1);
         css(box, '--cols', String(c)); css(box, '--rows', String(Math.ceil(list.length / c) || 1));
         fitLabels(box, list.map(b => b.label || F.actionLabel(b.action)), list.some(b => b.hold || F.GUARDED.has(b.action)), W, H, c, Math.ceil(list.length / c) || 1, app.textScale * (w.scale || 1), app.holo);
       },
@@ -623,7 +633,7 @@ TYPES.shields = {
             const a = n === 1 ? .5 : mid - half, b = n === 1 ? 359.5 : mid + half;
             svg('path', { d: arc(45, a, b), class: 'sh-track' }, rings);
             const fill = svg('path', { class: 'sh-fill' }, rings);
-                        const label = svg('text', { x: mid === 90 ? 98 : mid === 270 ? 22 : 60, y: mid === 0 || n === 1 ? 18.5 : mid === 180 ? 87.5 : 40, class: 'sh-v', 'text-anchor': mid === 90 ? 'end' : mid === 270 ? 'start' : 'middle' }, rings);
+            const label = svg('text', { x: mid === 90 ? 98 : mid === 270 ? 22 : 60, y: mid === 0 || n === 1 ? 18.5 : mid === 180 ? 87.5 : 40, class: 'sh-v', 'text-anchor': mid === 90 ? 'end' : mid === 270 ? 'start' : 'middle' }, rings);
             parts.push({ mid, half, fill, label });
           }
         }
@@ -631,7 +641,7 @@ TYPES.shields = {
           const v = n ? faces[i] ?? 0 : 0, h = p.half * (n === 1 ? .999 : 1) * v / (n === 1 ? 2 : 1);
           const d = v > .01 ? arc(45, p.mid - h, p.mid + h) : '';
           if (p.fill._d !== d) { p.fill._d = d; p.fill.setAttribute('d', d); }
-          flag(p.fill, 'tone', v <= .25 ? 'bad' : v <= .5 ? 'warn' : 'on');
+          flag(p.fill, 'up', filling(p, n ? v : undefined)); flag(p.fill, 'tone', v <= .25 ? 'bad' : v <= .5 ? 'warn' : 'on');
           put(p.label, n ? Math.round(v * 100) + '%' : F.NONE);
         });
         const h = read(app, null, 'vehicle.state.health', f);

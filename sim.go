@@ -454,7 +454,7 @@ func (g *fakeGame) frame(now float64, sentRev *int, prevSeat *string) obj {
 	}
 
 	instr := obj{
-		"speed": g.speed, "hydrogen_fuel": 1 - .72*ramp(t, 27, 244), "quantum_fuel": 1 - .46*ramp(t, 74, 104),
+		"speed": g.speed, "hydrogen_fuel": 1 - .72*ramp(t, 27, 244) + .4*ramp(t, 245, 250), "quantum_fuel": 1 - .46*ramp(t, 74, 104),
 		"g_meter":        obj{"current": gee, "max": g.peakG},
 		"boost":          obj{"engaged": boosting, "output": map[bool]float64{true: 1, false: 0}[boosting], "reserves": g.boost, "critical": g.boost < .15},
 		"radar_altitude": alt, "vertical_speed_indicator": vsi,
@@ -608,7 +608,7 @@ func (g *fakeGame) actorFrame(t, now float64, wall int64, ph demoPhase, seat str
 	return obj{
 		"vitals": obj{
 			"health": obj{"current": health, "max": 100}, "oxygen": obj{"current": map[bool]float64{true: .94 + .05*osc(t, 9, 0), false: .99}[combat], "max": 1},
-			"hunger": obj{"current": 74 - 18*t/demoLoop, "max": 100}, "thirst": obj{"current": 63 - 25*t/demoLoop, "max": 100},
+			"hunger": obj{"current": 74 - 18*t/demoLoop + 18*ramp(t, 263, 266), "max": 100}, "thirst": obj{"current": 63 - 25*t/demoLoop + 25*ramp(t, 267, 270), "max": 100},
 			"body_temperature": obj{"current": 36.8 + .3*osc(t, 60, 0), "max": 42}, "heart_rate": 68 + 6*osc(t, 11, 0) + 52*smooth(ramp(t, 112, 124))*(1-smooth(ramp(t, 184, 200))),
 			"gravity": grav, "pressure": pressure, "intoxication_level": 0,
 		},

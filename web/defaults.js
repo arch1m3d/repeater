@@ -115,7 +115,7 @@ export function defaultLayout() {
         put('Shields and hull', 0, 0, 9, 9), put('Weapons', 9, 0, 9, 5), put('Weapon settings', 9, 5, 9, 4), put('Decoys', 18, 0, 3, 3), put('Noise', 21, 0, 3, 3), put('Power', 18, 3, 6, 6),
         put('Warning lamps', 0, 9, 24, 2), put('Flight recorder', 0, 11, 13, 3, { fields: [FI + 'g_meter'], span: 60, auto: false }, { title: 'G force' }), put('Fuel and boost', 13, 11, 6, 3), put('Master mode', 19, 11, 5, 3)] },
       { id: 'travel', name: 'Travel', rows: 14, when: ['quantum'], widgets: [
-        put('Quantum travel', 0, 0, 13, 8), put('Location and law', 13, 0, 11, 4), put('Tracked contract', 13, 4, 11, 6), put('Flight recorder', 0, 8, 13, 6, { fields: [FI + 'speed', FI + 'hydrogen_fuel'], span: 300 }), put('Operator modes', 13, 10, 7, 4), put('Quantum drive button', 20, 10, 4, 4)] },
+        put('Quantum travel', 0, 0, 13, 8), put('Location and law', 13, 0, 11, 4), put('Tracked contract', 13, 4, 11, 6), put('Flight recorder', 0, 8, 13, 6, { fields: [FI + 'speed', FI + 'hydrogen_fuel'], span: 300 }), put('Operator modes', 13, 10, 7, 4), put('Quantum drive button', 20, 10, 4, 4, {}, { title: 'Drive' })] },
       { id: 'foot', name: 'On foot', rows: 14, when: ['foot', 'eva'], widgets: [
         put('Vitals', 0, 0, 9, 7), put('Heart rate', 9, 0, 15, 5), put('Surroundings', 0, 7, 9, 7), put('Location and law', 9, 5, 9, 4), put('Player', 18, 5, 6, 9), put('Tracked contract', 9, 9, 9, 5)] },
       { id: 'controls', name: 'Controls', rows: 14, when: [], widgets: [

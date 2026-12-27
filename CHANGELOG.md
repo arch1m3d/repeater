@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.1.0
+
+New
+
+- Passive display: effects for healing, eating, drinking, oxygen, repair, refuelling, charging and falling shields, touchdown, lift-off and quantum jumps. They can be turned off.
+- The red border also flashes when you lose health quickly on foot.
+- Dashboard: bars and shield faces show when they are filling up.
+
+Better
+
+- Very wide screens keep the columns of the passive display near the middle.
+- Phones: contract and place have their own lines, and lamps and switches are large enough to read.
+- On low screens, such as a phone on its side, the dashboard scrolls and no longer shrinks to nothing.
+
+Fixed
+
+- Passive display: long ship, place, contract and destination names no longer run into other text. The labels of the vitals are no longer cut by the ring.
+- Centred and right-aligned labels are now exactly centred and flush.
+- Dashboard: long names no longer push values out of Quantum travel, Tracked contract, Weapons and Location.
+
 ## 1.0.0
 
 First release, for Star Citizen Alpha 5.0 (telemetry schema 5.0.4).

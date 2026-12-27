@@ -38,12 +38,15 @@ Layouts save by themselves. Repeater also keeps up to ten older copies, at most 
 
 - The scene follows the game: flight, combat, landing, quantum travel with the time to arrival, on foot, standby.
 - An incoming missile takes over the whole screen in pulsing red, with your decoys, shields and hull. Any alert can do this: **Settings > Alerts > Edit > Take over the whole passive display**.
-- When your ship is hit, the border of the screen flashes red, and the side the hit came from glows. Arrivals, contract steps, payments, CrimeStat and armistice zones are announced for a few seconds.
-- Move the mouse for its settings: fixed scene, flash strength, sound, announcements, flash when hit, hidden balance, test alert, full screen. Double-click also toggles full screen.
+- When your ship is hit, the border of the screen flashes red, and the side the hit came from glows. It also flashes when you lose health quickly on foot. Arrivals, contract steps, payments, CrimeStat and armistice zones are announced for a few seconds.
+- **Effects** show what changes: healing, eating and drinking, oxygen, repair and refuelling on the ground, shields that charge, fill up or fall, touchdown, lift-off, and the start and end of a quantum jump. A sign under the title says what and how much.
+- Move the mouse for its settings: fixed scene, flash strength, sound, announcements, flash when hit, effects, hidden balance, test alert, full screen. Double-click also toggles full screen.
 - Browsers allow sound only after a click, so click the window once.
 - It opens by itself with Repeater if you turn that on in **Settings > Connection**.
 
 The full-screen alert pulses about once a second, well below the three flashes a second that can trigger photosensitive epilepsy. "Gentle" and "Edges only" are calmer still. The red border flashes at most one and a half times a second, and not on top of the full-screen alert.
+
+The game sends levels and not events, so Repeater finds the effects by comparing: "Healing" is health that goes up. Very small changes, a new body after death and a change of ship are left out. With "reduce motion" set in Windows, nothing moves and only the signs and a soft light remain.
 
 ## Buttons
 

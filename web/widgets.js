@@ -617,7 +617,7 @@ TYPES.shields = {
     for (let a = 2; a < 360; a += 4) cuts += `M${pt(a, 41).map(v => v.toFixed(2)).join(' ')}L${pt(a, 49).map(v => v.toFixed(2)).join(' ')}`;
     svg('path', { d: cuts, class: 'cuts' }, s);
     svg('path', { d: 'M60 25L66 42L78 54L78 60L67 58L65 68L55 68L53 58L42 60L42 54L54 42Z', class: 'hull' }, s);
-    svg('path', { d: 'M60 25L60 40M54 42L60 46L66 42M53 58L56 50M67 58L64 50M55 68L57 60L63 60L65 68', class: 'hull-in' }, s);
+    svg('path', { d: 'M60 25L60 40M54 42L60 45L66 42M55 68L57 60L63 60L65 68', class: 'hull-in' }, s);
     const hull = svg('text', { x: 60, y: 53, class: 'hull-v' }, s);
     const foot = svg('text', { x: 60, y: 75, class: 'hull-n' }, s);
     put(foot, 'Hull');

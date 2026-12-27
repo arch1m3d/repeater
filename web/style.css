@@ -301,8 +301,8 @@ select option { background: var(--panel); color: var(--text); }
 [data-style=holo] :is(.dial-rim, .cuts, .sh-inner, .hull-in) { display: inline; fill: none; }
 [data-style=holo] .dial-rim { stroke: var(--edge); stroke-width: .6; } [data-style=holo] .cuts { stroke: var(--glass); stroke-width: 1; }
 [data-style=holo] :is(.dial-track, .sh-track) { stroke: var(--track); }
-[data-style=holo] .dial-peak { stroke: var(--warn); } [data-style=holo] :is(.dial, .shields) text { font-family: var(--disp); } [data-style=holo] .dial .dial-u { fill: var(--accent); }
-[data-style=holo] .dial-v { text-shadow: 0 0 5px var(--halo); } [data-style=holo] .hull-v { paint-order: stroke; stroke: var(--panel); stroke-width: 2.6px; stroke-linejoin: round; }
+[data-style=holo] .dial-peak { stroke: var(--warn); } [data-style=holo] .dial text { font-family: var(--disp); } [data-style=holo] .dial .dial-u { fill: var(--accent); }
+[data-style=holo] .dial-v { text-shadow: 0 0 5px var(--halo); }
 [data-style=holo] .sh-inner { stroke: var(--edge); stroke-width: .6; stroke-dasharray: 1 2.4; }
 [data-style=holo] .hull { fill: color-mix(in srgb, var(--accent) 13%, transparent); stroke: var(--accent); stroke-width: .8; } [data-style=holo] .hull-in { stroke: var(--accent); stroke-width: .5; opacity: .6; }
 [data-style=holo] .w-body { margin: 7px 12px 11px; }

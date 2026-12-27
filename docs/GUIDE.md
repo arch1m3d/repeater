@@ -37,7 +37,7 @@ Layouts save by themselves. Repeater also keeps up to ten older copies, at most 
 **Passive display** in the top bar opens a second window that you only look at, also at `http://127.0.0.1:8742/display.html`. It has no buttons for the game.
 
 - The scene follows the game: flight, combat, landing, quantum travel with the time to arrival, on foot, standby.
-- An incoming missile takes over the whole screen in pulsing red, with your decoys, shields and hull. Any alert can do this: **Settings > Alerts > Edit > Take over the whole passive display**.
+- An incoming missile takes over the whole screen in pulsing red, with your decoys, shields and hull. **Dismiss** puts it away on that screen: the alert stays as a line at the top, without sound, until the warning ends. The next warning fills the screen again. Any alert can do this: **Settings > Alerts > Edit > Take over the whole passive display**.
 - When your ship is hit, the border of the screen flashes red, and the side the hit came from glows. It also flashes when you lose health quickly on foot. Arrivals, contract steps, payments, CrimeStat and armistice zones are announced for a few seconds.
 - **Effects** show what changes: healing, eating and drinking, oxygen, repair and refuelling on the ground, shields that charge, fill up or fall, touchdown, lift-off, and the start and end of a quantum jump. A sign under the title says what and how much.
 - Move the mouse for its settings: fixed scene, flash strength, sound, announcements, flash when hit, effects, hidden balance, test alert, full screen. Double-click also toggles full screen.

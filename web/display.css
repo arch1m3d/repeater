@@ -8,3 +8,8 @@
 #panel select { background: var(--raised); border: 1px solid var(--edge); padding: 7px 8px; margin-left: 6px; } #panel .chk { margin: 0; }
 #panel a.btn { color: var(--text); text-decoration: none; }
 @media (max-width: 700px), (max-height: 480px) { #panel { bottom: 8px; padding: 10px; gap: 6px 12px; font-size: 13px; } }
+/* the full-screen alert: one button to put it away. The settings stay out of its way. */
+#dismiss { position: fixed; left: 50%; bottom: max(9.2vh, 48px); transform: translateX(-50%); z-index: 3; min-height: 44px; padding: 0 34px; border: 2px solid #fff; background: rgb(20 0 0 / .72); color: #fff; font: 700 clamp(15px, 2.2vh, 26px)/1 Oxanium, sans-serif; letter-spacing: .12em; text-transform: uppercase; cursor: pointer; }
+#dismiss:hover, #dismiss:focus-visible { background: #fff; color: #300; outline: 0; }
+.alerted.idle { cursor: auto; } .alerted #panel { display: none; }
+@media (max-height: 480px) { #dismiss { min-height: 30px; bottom: 9vh; } }

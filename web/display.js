@@ -54,10 +54,10 @@ addEventListener('resize', resize); resize();
 const rgba = (hex, a) => hex + Math.round(clamp(a, 0, 1) * 255).toString(16).padStart(2, '0');
 // txt writes one line. A text wider than o.fit gets smaller, down to o.min of its size, and is then
 // cut with an ellipsis. Numbers are never cut. It returns the width of what it wrote.
-const NUMBER = /^[\d\s.,:%\u2212-]+$/;
+const NUMBER = /^[\u2212-]?\d[\d\s.,:]*\S{0,5}$/; // with or without a unit
 function txt(s, x, y, size, o = {}) {
   s = String(s); size = Math.max(size, least / u) * u; let k = 1; const sp = (o.sp || 0) * size;
-  const set = q => { k = q; cx.font = `${o.w || 500} ${size * k}px Oxanium, sans-serif`; cx.letterSpacing = sp * k + 'px'; }, wide = t => cx.measureText(t).width - sp * k; // the last letter has no gap after it
+  const set = q => { k = q; cx.font = `${o.w || 500} ${size * k}px ${o.f || 'Oxanium'}, sans-serif`; cx.letterSpacing = sp * k + 'px'; }, wide = t => cx.measureText(t).width - sp * k; // the last letter has no gap after it
   set(1); let w = wide(s);
   if (o.fit && w > o.fit) {
     set(Math.max(o.fit / w, NUMBER.test(s) ? 0 : Math.min(1, Math.max(least / size, o.min ?? .74)))); w = wide(s);
@@ -131,7 +131,7 @@ function terrain(climb, speed, alt) {
 // ---------------------------------------------------------------- the ship and its shields
 
 const SHIP = [[0, -25], [6, -8], [18, 4], [18, 10], [7, 8], [5, 18], [-5, 18], [-7, 8], [-18, 10], [-18, 4], [-6, -8]];
-const INNER = [[[0, -25], [0, -10]], [[-6, -8], [0, -4], [6, -8]], [[-7, 8], [-4, 0]], [[7, 8], [4, 0]], [[-5, 18], [-3, 10], [3, 10], [5, 18]]];
+const INNER = [[[0, -25], [0, -10]], [[-6, -8], [0, -4], [6, -8]], [[-5, 18], [-3, 10], [3, 10], [5, 18]]];
 const hits = [0, 0, 0, 0]; let lastFaces = null;
 const FACES = { 1: [[0, 1]], 2: [[0, .46], [.5, .46]], 4: [[0, .225], [.5, .225], [.75, .225], [.25, .225]] };
 function ship(x, y, r, big) {
@@ -142,7 +142,7 @@ function ship(x, y, r, big) {
     ring(x, y, r, mid, span / 2, v, half, w, c, { off }); ring(x, y, r, mid, -span / 2, v, half, w, c, { off });
     if (hits[i] > .02) { cx.strokeStyle = rgba(C.bad, hits[i]); cx.lineWidth = .5 * u; cx.beginPath(); cx.arc(x, y, r * (1.13 + .22 * (1 - hits[i])), (mid - span / 2 - .25) * TAU, (mid + span / 2 - .25) * TAU); cx.stroke(); }
     if (n && faceUp[i]?.up) { const now = performance.now(); shine(x, y, r, mid, span / 2, v, w, now, .5); shine(x, y, r, mid, -span / 2, v, w, now, .5); }
-    const q = r * .885, a = (mid - .25) * TAU; if (big && n > 1) txt(Math.round(v * 100) + '%', x + q * .9 * Math.cos(a), y + q * .9 * Math.sin(a), 2.5, { al: 'center', w: 700, c: v <= .5 ? c : C.text });
+    const q = r * .885, a = (mid - .25) * TAU; if (big && n > 1) txt(Math.round(v * 100) + '%', x + q * .9 * Math.cos(a), y + q * .9 * Math.sin(a), 2.7, { al: 'center', w: 700, f: 'Titillium', c: v <= .5 ? c : C.text });
   });
   const poly = pts => { cx.beginPath(); pts.forEach((p, i) => i ? cx.lineTo(x + p[0] * k, y + (p[1] + 2) * k) : cx.moveTo(x + p[0] * k, y + (p[1] + 2) * k)); };
   poly(SHIP); cx.closePath(); cx.fillStyle = rgba(col, .1); cx.fill();
@@ -321,7 +321,7 @@ S.flight = {
 S.combat = {
   title: () => 'Combat', back() { space(.012 + Math.min(raw(FI + 'speed') || 0, 2000) / 20000, 0); const g = cx.createRadialGradient(L.cx, L.cy, 0, L.cx, L.cy, 60 * u); g.addColorStop(0, rgba(C.accent, .1)); g.addColorStop(1, rgba(C.accent, 0)); cx.fillStyle = g; cx.fillRect(0, 0, W, H); },
   draw() {
-    ship(L.cx, L.cy, 27 * u, true); txt(both(VS + 'health'), L.cx, L.cy + 3.4 * u, 6, { al: 'center', w: 700, glow: 1.2, c: ink(tone(VS + 'health')) }); cap('Hull', L.cx, L.cy + 7.4 * u, { al: 'center', size: 1.4, c: C.dim });
+    ship(L.cx, L.cy, 27 * u, true); txt(both(VS + 'health'), L.cx, L.cy + 3.4 * u, 6.4, { al: 'center', w: 700, f: 'Titillium', c: ink(tone(VS + 'health')) }); cap('Hull', L.cx, L.cy + 7.4 * u, { al: 'center', size: 1.4, c: C.dim });
     const x = L.xl, w = L.col, ws = raw('weapons.weapons') || []; head(raw('weapons.preset_name') || 'Weapons', x, L.yc, w); let y = L.yc + 5 * u;
     for (const g of ws.slice(0, 7)) { const c = !g.is_powered ? C.dim : g.ready_to_fire ? C.good : C.warn; cx.fillStyle = c; cx.beginPath(); cx.moveTo(x + .6 * u, y - 1.3 * u); cx.lineTo(x + 1.5 * u, y - 1.3 * u); cx.lineTo(x + .9 * u, y + 1.3 * u); cx.lineTo(x, y + 1.3 * u); cx.fill(); cx.globalAlpha *= g.contained_in_preset ? 1 : .5; txt(g.name, x + 3 * u, y - .1 * u, 2.1, { fit: w * .62 }); txt(!g.is_powered ? 'OFF' : g.ready_to_fire ? 'READY' : 'WAIT', x + w, y, 1.9, { al: 'right', w: 700, c }); if (!g.contained_in_preset) cx.globalAlpha /= .5; y += 4.4 * u; }
     if (!ws.length) txt('No weapon controls', x, y, 2.1, { c: C.dim }); if (ws.length > 7) txt(`and ${ws.length - 7} more`, x, y, 1.8, { c: C.dim });
@@ -455,7 +455,7 @@ function runAlerts() {
     if (on && cur) cur.seen = now; else if (on) { active.set(a.id, { a, since: now, seen: now, rang: 0 }); $('#live').textContent = a.text; }
   }
   for (const [id, x] of active) if (now - x.seen > 1500 || !list.some(a => a.id === id)) active.delete(id); // lamps blink; the alert does not
-  for (const x of active.values()) if (x.a.sound && opts.sound && now - x.rang > (x.a.full ? 1300 : 8000)) { x.rang = now; ring2(x.a); }
+  for (const x of active.values()) if (x.a.sound && opts.sound && !x.dismissed && now - x.rang > (x.a.full ? 1300 : 8000)) { x.rang = now; ring2(x.a); }
 }
 function ring2(a) {
   try {
@@ -528,6 +528,7 @@ function loop(t) {
   requestAnimationFrame(loop); if (t - last < 31) return; dt = Math.min(.1, (t - last) / 1000); last = t;
   try { paint(t); } catch (e) { if (!loop.bad) { loop.bad = true; console.error(e); trouble(e.message); } }
 }
+let shown = false; // the full-screen alert
 function paint(t) {
   pick(); runAlerts(); cx.globalAlpha = 1; cx.fillStyle = C.bg; cx.fillRect(0, 0, W, H);
   const old = from && mix < .5, now = old ? from : scene, a = from ? Math.abs(mix * 2 - 1) : 1; cx.save(); cx.globalAlpha = ease(a);
@@ -535,8 +536,9 @@ function paint(t) {
   S[now].back(t); drawFx(t, true); S[now].draw(t); cx.restore();
   const st = status.state === 'stale'; chrome(S[now].title()); if (st) { cx.fillStyle = rgba(C.bg, .6); cx.fillRect(0, 0, W, H); cap('No new data', W / 2, H / 2, { al: 'center', size: 4, c: C.warn }); }
   const n = (raw(VS + 'shields.faces') || []).length; for (let i = 0; i < 4; i++) { hits[i] = Math.max(0, hits[i] - dt * 1.8); if (hits[i] > .02) sideGlow(i, hits[i], n); }
-  const list = [...active.values()].sort((p, q) => (q.a.level === 'bad') - (p.a.level === 'bad')), full = list.find(x => x.a.full), rest = list.filter(x => !x.a.full);
-  if (!full && rest.some(x => x.a.level === 'bad')) edges(C.bad, .3 + (calm.matches ? 0 : .12 * Math.sin(t / 500))); if (!full) drawFx(t, false, rest.length ? 13 + 7 * Math.min(3, rest.length) : news.length ? 27 : 0); if (!full && !rest.length) drawNews();
+  const list = [...active.values()].sort((p, q) => (q.a.level === 'bad') - (p.a.level === 'bad')), full = list.find(x => x.a.full && !x.dismissed), rest = list.filter(x => !x.a.full || x.dismissed); // a dismissed alert stays as a line at the top until it ends
+  if (shown !== !!full) { shown = !!full; $('#dismiss').hidden = !shown; document.body.classList.toggle('alerted', shown); }
+  if (!full && rest.some(x => x.a.level === 'bad' && !x.dismissed)) edges(C.bad, .3 + (calm.matches ? 0 : .12 * Math.sin(t / 500))); if (!full) drawFx(t, false, rest.length ? 13 + 7 * Math.min(3, rest.length) : news.length ? 27 : 0); if (!full && !rest.length) drawNews();
   if (dead) { cx.fillStyle = rgba(C.bg, .7); cx.fillRect(0, 0, W, H); edges(C.bad, .5); txt(dead.type, W / 2, H * .46, 14, { al: 'center', w: 700, sp: .12, c: C.bad, glow: 3, gc: C.bad, fit: W * .8, min: .3 }); cap(dead.note, W / 2, H * .58, { al: 'center', size: 2.4, c: C.dim }); if (Date.now() > dead.until) dead = null; }
   strike = Math.max(0, strike - dt / .6); if (strike > 0 && opts.hit && !full) hitBorder(ease(strike) * (calm.matches || opts.flash === 'soft' ? .45 : 1)); // the full alert is red already
   if (full) masterAlert(full, t); else banners(rest, t);
@@ -583,10 +585,11 @@ const save = () => { try { localStorage.setItem('repeater.display', JSON.stringi
 for (const [k, n] of Object.entries(SCENES)) { const o = document.createElement('option'); o.value = k; o.textContent = n; $('#p-scene').append(o); }
 if (!Object.hasOwn(SCENES, opts.scene)) opts.scene = 'auto'; for (const k of ['scene', 'flash']) { $('#p-' + k).value = opts[k]; $('#p-' + k).onchange = e => { opts[k] = e.target.value; save(); e.target.blur(); }; }
 for (const k of ['sound', 'news', 'hit', 'fx', 'hide']) { $('#p-' + k).checked = opts[k]; $('#p-' + k).onchange = e => { opts[k] = e.target.checked; if (k === 'news') news.length = 0; save(); }; }
+$('#dismiss').onclick = () => { testUntil = 0; for (const x of active.values()) if (x.a.full) { if (x.a.id === 'test') active.delete('test'); else x.dismissed = true; } };
 $('#p-test').onclick = e => { testUntil = Date.now() + 5000; e.target.blur(); };
 const full = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {}); if (!document.documentElement.requestFullscreen) $('#p-full').hidden = true; // iPhone
 $('#p-full').onclick = e => { full(); e.target.blur(); }; cv.ondblclick = full;
 document.addEventListener('fullscreenchange', () => { $('#p-full').textContent = document.fullscreenElement ? 'Leave full screen' : 'Full screen'; });
 let idle = 0; const wakeUi = () => { document.body.classList.remove('idle'); clearTimeout(idle); idle = setTimeout(() => document.body.classList.add('idle'), 2600); }; for (const e of ['pointermove', 'pointerdown', 'keydown']) addEventListener(e, wakeUi); wakeUi();
 const stay = async () => { try { if (!document.hidden) await navigator.wakeLock?.request('screen'); } catch { /* not allowed here */ } }; document.addEventListener('visibilitychange', stay); stay();
-Promise.allSettled([document.fonts.load('700 20px Oxanium'), document.fonts.load('500 20px Oxanium')]).then(start);
+Promise.allSettled([document.fonts.load('700 20px Oxanium'), document.fonts.load('500 20px Oxanium'), document.fonts.load('700 20px Titillium')]).then(start);

@@ -3,6 +3,7 @@
 ### New
 
 - **Effects on the passive display:** healing, eating and drinking, oxygen, repair, refuelling, shields that charge or fall, touchdown, lift-off and quantum jumps. Turn them off with "Effects" in the display's settings.
+- **Dismiss button** on the full-screen missile alert. A small warning stays at the top until the missile warning ends.
 - The red border also flashes when you lose health quickly on foot.
 - On the dashboard, bars and shield faces show when they are filling up.
 

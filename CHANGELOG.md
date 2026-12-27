@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.1
+
+- A Dismiss button on the full-screen alert.
+- Shields and hull: a plainer font for the numbers, without an outline or glow.
+- Fixed: numbers with a unit could be cut short in narrow places.
+
 ## 1.1.0
 
 New

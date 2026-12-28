@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.2
+
+- A logo for the program, the browser tab and the Home Screen.
+
 ## 1.1.1
 
 - A Dismiss button on the full-screen alert.

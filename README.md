@@ -1,6 +1,6 @@
 <p align="center"><img src="docs/images/quantum.webp" width="100%" alt="The passive display during quantum travel: star streaks, the destination and a countdown to arrival"></p>
 
-# Repeater
+# <img src="assets/logo.svg" width="40" align="center" alt=""> Repeater
 
 **A second screen for Star Citizen.** Live ship and pilot data from the game's official telemetry, on another monitor, a tablet or your phone.
 

@@ -1,5 +1,5 @@
 // Only in the touch panel. The page gets no real clicks there: Repeater's own window on top takes the
-// touches, so that the game keeps the keyboard, and sends them here. This turns them into the usual events.
+// touches, so that the game keeps the keyboard, and hands them over here. This turns them into the usual events.
 
 const fingers = new Map(), hot = '.k, #decks button, .p-k, .btn, .chk, label, #dismiss';
 
@@ -30,8 +30,13 @@ export function handle({ k, id, x, y }) {
 }
 
 export function start() {
-  document.title = 'Repeater touch panel'; document.body.dataset.touch = '1';
-  const es = new EventSource('/api/touch'); es.onmessage = e => handle(JSON.parse(e.data)); es.onerror = () => { for (const f of [...fingers.values()]) { fire(f.n, 'pointercancel', f); release(f); } };
+  document.title = 'Repeater touch panel'; document.body.dataset.touch = '1'; const host = window.chrome?.webview; let touches = 0;
+  if (host) {
+    host.addEventListener('message', e => { if (e.data.k === 'down') touches++; handle(e.data); });
+    let n = 0, from = performance.now(), last = from, slowest = 0; host.postMessage({ fps: 0, touches: 0, slowest: 0 }); // for panel.log: does it still draw while the game runs?
+    const count = t => { n++; slowest = Math.max(slowest, t - last); last = t; requestAnimationFrame(count); }; requestAnimationFrame(count);
+    setInterval(() => { const t = performance.now(); host.postMessage({ fps: n * 1000 / (t - from), touches, slowest: Math.max(slowest, t - last) }); n = 0; from = t; slowest = 0; }, 5000);
+  }
   const old = document.querySelector('#p-full'), b = old.cloneNode(); b.id = 'p-close'; b.hidden = false; b.textContent = 'Close panel'; old.hidden = true; old.after(b);
   b.onclick = () => fetch('/api/panel', { method: 'POST', headers: { 'X-Repeater': '1', 'Content-Type': 'application/json' }, body: '{"on":false}' }).catch(() => {});
 }

@@ -27,6 +27,9 @@ var (
 	tInitTouch = user32.NewProc("InitializeTouchInjection")
 	tInject    = user32.NewProc("InjectTouchInput")
 	tFromPoint = user32.NewProc("WindowFromPoint")
+	tClip      = user32.NewProc("ClipCursor")
+	tSetFront  = user32.NewProc("SetForegroundWindow")
+	tFind      = user32.NewProc("FindWindowW")
 	tKeybd     = user32.NewProc("keybd_event")
 	tMouse     = user32.NewProc("mouse_event")
 	tSetCursor = user32.NewProc("SetCursorPos")
@@ -35,6 +38,9 @@ var (
 
 // TestMain also plays the game: a window that writes down when it gets and loses the focus.
 func TestMain(m *testing.M) {
+	if panelProgram() {
+		return
+	}
 	if f := os.Getenv("REPEATER_FAKE_GAME"); f != "" {
 		standInGame(f)
 		return
@@ -64,15 +70,24 @@ func standInGame(file string) {
 	pRegisterClass.Call(uintptr(unsafe.Pointer(&c)))
 	h, _, _ := pCreateWindow.Call(0, uintptr(unsafe.Pointer(name)), uintptr(unsafe.Pointer(name)), 0x90000000, 0, 0, 500, 400, 0, 0, 0, 0)
 	tKeybd.Call(0x12, 0, 0, 0) // Alt allows a program to take the foreground
-	pSetForeground.Call(h)
+	tSetFront.Call(h)
 	tKeybd.Call(0x12, 0, 2, 0)
-	var m message
-	for {
-		if n, _, _ := pGetMessage.Call(uintptr(unsafe.Pointer(&m)), 0, 0, 0); int32(n) <= 0 {
-			return
+	go func() { // hold the mouse pointer in the window, as a game in flight does
+		runtime.LockOSThread()
+		for ; ; time.Sleep(5 * time.Millisecond) {
+			if f, _, _ := pGetForeground.Call(); f == h {
+				tClip.Call(uintptr(unsafe.Pointer(&rect{100, 100, 102, 102})))
+			}
 		}
-		pDispatchMessage.Call(uintptr(unsafe.Pointer(&m)))
+	}()
+	for i := 0; i < runtime.NumCPU(); i++ { // and use every core
+		go func() {
+			for x := 1; ; x++ {
+				_ = x * x
+			}
+		}()
 	}
+	messageLoop()
 }
 
 type touchInfo struct {
@@ -154,29 +169,24 @@ func TestTouchPanel(t *testing.T) {
 		presses = nil
 		return p
 	}
-	srv.panel.screen = func() (rect, bool) { // no second screen here: use the only one
-		enumLock.Lock()
-		defer enumLock.Unlock()
-		foundMonitors = nil
-		pEnumMonitors.Call(0, 0, monitorProc, 0)
-		return foundMonitors[0].monitor, true
-	}
+	os.Setenv(panelScreenEnv, "main") // no second screen here
 	began := time.Now()
 	if err := srv.panel.open(); err != nil {
 		shot(t, "failed")
 		t.Fatal(err)
 	}
 	defer srv.panel.close()
-	browser, shield := srv.panel.browser.Load(), srv.panel.shield.Load()
-	screen, _ := srv.panel.screen()
-	t.Logf("open after %v; screen %v browser %v shield %v", time.Since(began), screen, windowRect(browser), windowRect(shield))
-	if windowRect(browser) != screen || windowRect(shield) != screen {
+	find := func(class string) uintptr {
+		h, _, _ := tFind.Call(uintptr(unsafe.Pointer(syscall.StringToUTF16Ptr(class))), 0)
+		return h
+	}
+	window, guard := find("RepeaterPanel"), find("RepeaterTouch")
+	screen, _ := longScreen()
+	t.Logf("open after %v; screen %v panel %v guard %v", time.Since(began), screen, windowRect(window), windowRect(guard))
+	if windowRect(window) != screen || windowRect(guard) != screen {
 		t.Error("the panel does not fill the screen")
 	}
-	for i := 0; i < 100 && srv.touch.listeners() == 0; i++ {
-		time.Sleep(100 * time.Millisecond)
-	}
-	time.Sleep(4 * time.Second)
+	time.Sleep(6 * time.Second)
 
 	log := filepath.Join(dir, "game.txt")
 	game := exec.Command(os.Args[0])
@@ -188,7 +198,7 @@ func TestTouchPanel(t *testing.T) {
 	time.Sleep(2 * time.Second)
 	front, _, _ := pGetForeground.Call()
 	read := func() string { b, _ := os.ReadFile(log); return string(b) }
-	if front == browser || front == shield || !strings.Contains(read(), "active 1") {
+	if front == window || front == guard || !strings.Contains(read(), "active 1") {
 		t.Fatalf("the stand-in game is not in front: %q", read())
 	}
 	base := strings.Count(read(), "lost keyboard")
@@ -202,6 +212,7 @@ func TestTouchPanel(t *testing.T) {
 			t.Logf("%s: the game kept the focus", what)
 		}
 	}
+	time.Sleep(11 * time.Second) // panel.log shows the speed behind a busy game
 	shot(t, "open")
 	if ok, _, err := tInitTouch.Call(5, 1); ok == 0 {
 		t.Fatal("InitializeTouchInjection:", err)
@@ -253,32 +264,22 @@ func TestTouchPanel(t *testing.T) {
 	time.Sleep(600 * time.Millisecond)
 	for _, x := range []int32{20, screen.R / 2, screen.R - 20} {
 		at := uintptr(uint32(x)) | uintptr(screen.B-10)<<32
-		if top, _, _ := tFromPoint.Call(at); top != shield {
+		if top, _, _ := tFromPoint.Call(at); top != guard {
 			t.Errorf("something covers the panel at the bottom, x %d", x)
 		}
 	}
 	shot(t, "touched")
 
-	// The control: without the window on top, the same touch must take the focus. Else this test proves nothing.
-	srv.panel.paused.Store(true)
-	pShowWindow.Call(shield, 0)
-	time.Sleep(300 * time.Millisecond)
-	finger(t, kx, ky, 90*time.Millisecond, 0)
-	time.Sleep(600 * time.Millisecond)
-	if strings.Count(read(), "lost keyboard") == base {
-		t.Log("note: without the window on top the touch did not take the focus here either")
-	} else {
-		t.Log("control: without the window on top the same touch takes the focus")
-	}
-
-	srv.panel.paused.Store(false)
+	behind, _ := os.ReadFile(filepath.Join(dir, "panel.log"))
+	t.Logf("panel.log\n%s", behind)
 	srv.panel.close()
-	for i := 0; i < 50 && srv.panel.shield.Load() != 0; i++ {
-		time.Sleep(100 * time.Millisecond)
-	}
-	if srv.panel.shield.Load() != 0 {
+	if find("RepeaterPanel") != 0 || find("RepeaterTouch") != 0 {
 		t.Error("the panel did not close")
 	}
+	if err := srv.panel.open(); err != nil {
+		t.Error("the panel did not open again:", err)
+	}
+	srv.panel.close()
 }
 
 // keyAt gives the middle of a key, from the sizes in cockpit.css for this shape of screen.

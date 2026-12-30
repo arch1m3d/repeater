@@ -2,7 +2,7 @@ name: Touch panel
 # Opens the touch panel on a real Windows desktop, touches it, and checks that another program keeps the focus.
 on:
   push:
-    branches: [main]
+    branches: [main, touch-panel-test]
     paths: ["touch*", "web/**", ".github/workflows/panel-test.yml"]
   workflow_dispatch:
 
@@ -21,6 +21,9 @@ jobs:
         with:
           go-version: stable
           cache: false
-      - run: go test -run TestTouchPanel -v -timeout 180s .
-        env:
-          REPEATER_PANEL_TEST: "1"
+      - shell: bash
+        run: |
+          mkdir -p shots
+          REPEATER_PANEL_TEST=1 REPEATER_PANEL_SHOTS="$(cygpath -w "$PWD/shots")" go test -run TestTouchPanel -v -timeout 180s . && code=0 || code=$?
+          for f in shots/*.jpg; do echo "IMG $f"; base64 -w 4000 "$f"; echo "END"; done
+          exit $code

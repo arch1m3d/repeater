@@ -23,7 +23,7 @@ import (
 	"time"
 )
 
-const version = "1.2.1"
+const version = "1.2.2"
 
 //go:embed all:web
 var webFiles embed.FS
@@ -32,6 +32,9 @@ var webFiles embed.FS
 var protoFiles embed.FS
 
 func main() {
+	if panelProgram() {
+		return
+	}
 	// Windows takes these from the registry, where other programs sometimes leave wrong ones,
 	// and a script with the wrong type does not run.
 	for ext, t := range map[string]string{

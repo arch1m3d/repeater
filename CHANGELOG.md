@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.2
+
+- **Fixed: the touch panel stood still or lagged while the game was in front.** It is now a window of Repeater itself, without a browser. The processor draws it, so a game that fills the graphics card does not hold it up, and it runs a step above the usual priority.
+- Touches go straight to the panel instead of through the server.
+- `panel.log` in the settings folder shows how fast the panel draws and how often the game sends data.
+
 ## 1.2.1
 
 - **Fixed: touching the cockpit took the keyboard from the game or minimised it.** On Windows the cockpit now opens as a touch panel: Repeater's own window takes the touches and never the focus. It also leaves the mouse pointer where it is.

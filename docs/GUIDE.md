@@ -53,7 +53,8 @@ The game sends levels and not events, so Repeater finds the effects by comparing
 For a long touch screen such as the Corsair Xeneon Edge. Click **Cockpit** in the top bar. On Windows it opens on the long screen as a **touch panel**, and touching it does not take the keyboard or the mouse from the game.
 
 - The screen must be at least three times as wide as high, and not your main one. Without such a screen the cockpit opens as a normal browser window, and touching that does take the focus.
-- The touch panel needs Microsoft Edge or Google Chrome.
+- The touch panel uses WebView2, which is part of Windows 11 and comes with Edge on Windows 10.
+- Does it lag? Look at `panel.log` in the settings folder (`%APPDATA%\Repeater`). Few pictures a second mean the computer is too busy. Few times data a second mean the game sends less.
 - To close it, touch the middle and press **Close panel**. It also closes with Repeater.
 - In the settings at the bottom, touch a list to go to its next entry.
 - **Buttons** come in six sets. The set changes when what you do changes. A set that you open by hand stays until then.

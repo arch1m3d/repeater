@@ -139,7 +139,7 @@ D.on.look.push(() => {
   const e = el('button', 'b-edit'); e.id = 'b-edit'; e.type = 'button'; e.title = 'Change buttons'; e.setAttribute('aria-label', 'Change buttons'); const NS = 'http://www.w3.org/2000/svg', s = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'path'); s.setAttribute('viewBox', '0 0 24 24'); p.setAttribute('d', 'M4 20l1-4.500L16 4.500l3.500 3.500L8.500 19zM13.500 7l3.500 3.500'); s.append(p); e.append(s); e.onclick = () => edit(!editing); nav.append(e);
   buildSystems(); document.body.classList.add('ready'); D.resize(); open('flight'); tick(true); loadActions();
 });
-$('#p-edit').onclick = () => edit(!editing); if (new URLSearchParams(location.search).has('panel')) T.start();
+$('#p-edit').onclick = () => edit(!editing); if (new URLSearchParams(location.search).has('panel')) T.start(D);
 D.on.status.push(() => { if (D.status.actionsRev !== rev) loadActions(); refresh(); });
 D.on.frame.push(tick);
 new ResizeObserver(() => D.resize()).observe($('#deck')); addEventListener('resize', () => { if (ready) open(deck.id); });

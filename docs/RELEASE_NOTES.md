@@ -7,7 +7,7 @@
 - Buttons show their state. Eject and self destruct need a long press.
 - Do not like a button? Touch the pencil, then the button, and pick another action.
 
-Click **Cockpit** in the dashboard. On Windows it opens on the long screen by itself, and **touching it does not take the keyboard or the mouse from the game**. It needs Microsoft Edge or Google Chrome for the picture. It fits other long screens and tablets too.
+Click **Cockpit** in the dashboard. On Windows it opens on the long screen by itself, and **touching it does not take the keyboard or the mouse from the game**. It is a window of Repeater itself, drawn without the graphics card, so a heavy game does not slow it down. It fits other long screens and tablets too.
 
 ### Passive display
 

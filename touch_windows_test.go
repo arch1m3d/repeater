@@ -173,6 +173,8 @@ func TestTouchPanel(t *testing.T) {
 	began := time.Now()
 	if err := srv.panel.open(); err != nil {
 		shot(t, "failed")
+		b, _ := os.ReadFile(filepath.Join(dir, "panel.log"))
+		t.Logf("panel.log\n%s", b)
 		t.Fatal(err)
 	}
 	defer srv.panel.close()

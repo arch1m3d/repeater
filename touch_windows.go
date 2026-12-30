@@ -562,19 +562,24 @@ func ptr(a uintptr) unsafe.Pointer { return *(*unsafe.Pointer)(unsafe.Pointer(&a
 type guid [16]byte
 
 var (
-	idUnknown = guid{0, 0, 0, 0, 0, 0, 0, 0, 0xC0, 0, 0, 0, 0, 0, 0, 0x46}
-	idOptions = guid{0xA8, 0x08, 0xDE, 0x2F, 0x9A, 0x1E, 0x66, 0x47, 0x8C, 0x05, 0x95, 0xA9, 0xCE, 0xB9, 0xD1, 0xC5}
-	keep      []any // our COM objects live as long as the program
+	idUnknown     = guid{0, 0, 0, 0, 0, 0, 0, 0, 0xC0, 0, 0, 0, 0, 0, 0, 0x46}
+	idOptions     = guid{0xA8, 0x08, 0xDE, 0x2F, 0x9A, 0x1E, 0x66, 0x47, 0x8C, 0x05, 0x95, 0xA9, 0xCE, 0xB9, 0xD1, 0xC5}
+	idEnvironment = guid{0x89, 0x33, 0x8A, 0x4E, 0xD8, 0xC9, 0xD2, 0x4B, 0xB6, 0xB5, 0x12, 0x4F, 0xEE, 0x6C, 0xC1, 0x4D}
+	idController  = guid{0xF3, 0x19, 0x48, 0x6C, 0xB7, 0xC9, 0x60, 0x42, 0x81, 0x27, 0xC9, 0xF5, 0xBD, 0xE7, 0xF6, 0x8C}
+	idMessage     = guid{0x19, 0x3F, 0x21, 0x57, 0xE6, 0x00, 0xFA, 0x49, 0x8E, 0x07, 0x89, 0x8E, 0xA0, 0x1E, 0xCB, 0xD2}
+	idFailed      = guid{0xA4, 0xAE, 0xE0, 0x79, 0x0B, 0x99, 0xD9, 0x42, 0xAA, 0x1D, 0x0F, 0xCC, 0x2E, 0x5B, 0xC7, 0xF1}
+	keep          []any // our COM objects live as long as the program
 )
 
 type comObject struct{ table *[16]uintptr }
 
 // ours makes a COM object. Windows only borrows it, so counting is not needed.
-func ours(methods ...uintptr) uintptr {
+func ours(name string, own guid, methods ...uintptr) uintptr {
 	o := &comObject{table: &[16]uintptr{}}
 	copy(o.table[:], append([]uintptr{
 		syscall.NewCallback(func(this, id, out uintptr) uintptr {
-			if g := *(*guid)(ptr(id)); g != idUnknown && g != idOptions {
+			if g := *(*guid)(ptr(id)); g != idUnknown && g != own {
+				plog("%s was asked for %x", name, g)
 				*(*uintptr)(ptr(out)) = 0
 				return 0x80004002 // no such interface
 			}
@@ -625,7 +630,7 @@ func startWebView(dll, folder string) error {
 		return err
 	}
 	ok := syscall.NewCallback(func(this, v uintptr) uintptr { return 0 })
-	options := ours(
+	options := ours("options", idOptions,
 		syscall.NewCallback(func(this, out uintptr) uintptr { return give(out, viewArgs) }), ok,
 		syscall.NewCallback(func(this, out uintptr) uintptr { return give(out, "") }), ok,
 		syscall.NewCallback(func(this, out uintptr) uintptr { return give(out, "86.0.616.0") }), ok,
@@ -636,14 +641,14 @@ func startWebView(dll, folder string) error {
 		os.Exit(1)
 		return 0
 	}
-	message := ours(syscall.NewCallback(func(this, sender, args uintptr) uintptr {
+	message := ours("message", idMessage, syscall.NewCallback(func(this, sender, args uintptr) uintptr {
 		var m uintptr
 		if comCall(args, 4, uintptr(unsafe.Pointer(&m))) == 0 {
 			fromPage(take(m))
 		}
 		return 0
 	}))
-	failed := ours(syscall.NewCallback(func(this, sender, args uintptr) uintptr {
+	failed := ours("failed", idFailed, syscall.NewCallback(func(this, sender, args uintptr) uintptr {
 		var kind int32
 		comCall(args, 3, uintptr(unsafe.Pointer(&kind)))
 		plog("the web view failed, kind %d", kind)
@@ -655,7 +660,7 @@ func startWebView(dll, folder string) error {
 		}
 		return 0
 	}))
-	control := ours(syscall.NewCallback(func(this, hr, c uintptr) uintptr {
+	control := ours("controller", idController, syscall.NewCallback(func(this, hr, c uintptr) uintptr {
 		if int32(hr) < 0 || c == 0 {
 			return fatal("controller", hr)
 		}
@@ -680,7 +685,7 @@ func startWebView(dll, folder string) error {
 		}
 		return 0
 	}))
-	environment := ours(syscall.NewCallback(func(this, hr, env uintptr) uintptr {
+	environment := ours("environment", idEnvironment, syscall.NewCallback(func(this, hr, env uintptr) uintptr {
 		if int32(hr) < 0 || env == 0 {
 			return fatal("environment", hr)
 		}
@@ -697,12 +702,12 @@ func startWebView(dll, folder string) error {
 	return nil
 }
 
-// fromPage gets a line from the page every five seconds: how fast it draws and how many touches arrived.
+// fromPage gets a line from the page every five seconds: how fast it draws, how often the game sends data, and how many touches arrived.
 func fromPage(s string) {
 	panel.ready.Do(func() { fmt.Println("ready") })
-	var m struct{ Fps, Touches, Slowest float64 }
+	var m struct{ Fps, Data, Game, Touches, Slowest float64 }
 	if json.Unmarshal([]byte(s), &m) == nil {
 		f, _, _ := pGetForeground.Call()
-		plog("%.0f pictures a second, longest gap %.0f ms, touches %.0f of %d, in front: %s", m.Fps, m.Slowest, m.Touches, panel.downs.Load(), className(f))
+		plog("%.0f pictures a second, longest gap %.0f ms, %.0f times data a second, the game at %.0f fps, touches %.0f of %d, in front: %s", m.Fps, m.Slowest, m.Data, m.Game, m.Touches, panel.downs.Load(), className(f))
 	}
 }

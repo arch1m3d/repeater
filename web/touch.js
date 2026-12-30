@@ -29,13 +29,14 @@ export function handle({ k, id, x, y }) {
   f.n.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, clientX: px, clientY: py, detail: 1 }));
 }
 
-export function start() {
+export function start(D) {
   document.title = 'Repeater touch panel'; document.body.dataset.touch = '1'; const host = window.chrome?.webview; let touches = 0;
   if (host) {
     host.addEventListener('message', e => { if (e.data.k === 'down') touches++; handle(e.data); });
+    let data = 0; D.on.frame.push(() => { data++; });
     let n = 0, from = performance.now(), last = from, slowest = 0; host.postMessage({ fps: 0, touches: 0, slowest: 0 }); // for panel.log: does it still draw while the game runs?
     const count = t => { n++; slowest = Math.max(slowest, t - last); last = t; requestAnimationFrame(count); }; requestAnimationFrame(count);
-    setInterval(() => { const t = performance.now(); host.postMessage({ fps: n * 1000 / (t - from), touches, slowest: Math.max(slowest, t - last) }); n = 0; from = t; slowest = 0; }, 5000);
+    setInterval(() => { const t = performance.now(); host.postMessage({ fps: n * 1000 / (t - from), data: data * 1000 / (t - from), game: D.raw('game.debug.fps') || 0, touches, slowest: Math.max(slowest, t - last) }); n = 0; data = 0; from = t; slowest = 0; }, 5000);
   }
   const old = document.querySelector('#p-full'), b = old.cloneNode(); b.id = 'p-close'; b.hidden = false; b.textContent = 'Close panel'; old.hidden = true; old.after(b);
   b.onclick = () => fetch('/api/panel', { method: 'POST', headers: { 'X-Repeater': '1', 'Content-Type': 'application/json' }, body: '{"on":false}' }).catch(() => {});

@@ -82,10 +82,6 @@ func (p *touchPanel) open() error {
 		}
 		return errors.New(line)
 	case <-time.After(30 * time.Second):
-		if os.Getenv("REPEATER_PANEL_TEST") != "" {
-			b, _ := exec.Command("powershell", "-NoProfile", "-Command", "Get-CimInstance Win32_Process -Filter \"name='msedgewebview2.exe'\" | % { $_.CommandLine.Substring(0,[Math]::Min(900,$_.CommandLine.Length)) }").CombinedOutput()
-			fmt.Println("PROCS", string(b))
-		}
 		_ = cmd.Process.Kill()
 		return errors.New("The touch panel did not start in time. See panel.log in " + p.dir)
 	}
@@ -363,19 +359,18 @@ func panelMessage(h, msg, w, l uintptr) uintptr {
 // ---------------------------------------------------------------- the see-through window that takes the touches
 
 // It has a thread of its own, so that a busy page cannot hold up Windows.
-func startGuard(ready chan<- error) {
+func startGuard() {
 	runtime.LockOSThread() // not unlocked: the thread ends with the window
 	const layered = 0x80000
 	h, err := makeWindow("RepeaterTouch", syscall.NewCallback(guardMessage), layered, panel.screen)
 	if err != nil {
-		ready <- err
-		return
+		plog("touch window: %v", err)
+		os.Exit(1)
 	}
 	pSetLayered.Call(h, 0, 1, 2) // 1 of 255: nobody sees it, but Windows gives it the touches
 	panel.guard = h
 	follow(h)
 	pSetTimer.Call(h, 1, 250, 0)
-	ready <- nil
 	messageLoop()
 }
 
@@ -385,7 +380,7 @@ func follow(h uintptr) {
 	if ok, _, _ := pIsWindow.Call(b); ok == 0 {
 		return
 	}
-	const noSize, noMove, noActivate, show, noOwnerZ = 0x1, 0x2, 0x10, 0x40, 0x200
+	const noSize, noMove, noActivate, show, noOwnerZ, noWait = 0x1, 0x2, 0x10, 0x40, 0x200, 0x4000
 	r := windowRect(b)
 	above, _, _ := pGetWindow.Call(b, 3)
 	vis, _, _ := pIsWindowVisible.Call(h)
@@ -393,7 +388,7 @@ func follow(h uintptr) {
 		return
 	}
 	pSetWindowPos.Call(h, ^uintptr(0), uintptr(r.L), uintptr(r.T), uintptr(r.w()), uintptr(r.h()), noActivate|show|noOwnerZ)
-	pSetWindowPos.Call(b, h, 0, 0, 0, 0, noSize|noMove|noActivate|noOwnerZ)
+	pSetWindowPos.Call(b, h, 0, 0, 0, 0, noSize|noMove|noActivate|noOwnerZ|noWait)
 }
 
 func className(h uintptr) string {
@@ -680,11 +675,7 @@ func startWebView(dll, folder string) error {
 		var token [2]int64
 		comCall(panel.view, 34, message, uintptr(unsafe.Pointer(&token[0])))
 		comCall(panel.view, 25, failed, uintptr(unsafe.Pointer(&token[1])))
-		guard := make(chan error)
-		go startGuard(guard)
-		if err := <-guard; err != nil {
-			return fatal(err.Error(), 0)
-		}
+		go startGuard() // never wait for it here: it needs this thread to move the window
 		if hr := comCall(panel.view, 5, uintptr(unsafe.Pointer(syscall.StringToUTF16Ptr(panel.url)))); int32(hr) < 0 {
 			return fatal("page", hr)
 		}

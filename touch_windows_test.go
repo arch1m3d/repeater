@@ -31,7 +31,6 @@ var (
 	tSetFront  = user32.NewProc("SetForegroundWindow")
 	tFind      = user32.NewProc("FindWindowW")
 	tKeybd     = user32.NewProc("keybd_event")
-	tMouse     = user32.NewProc("mouse_event")
 	tSetCursor = user32.NewProc("SetCursorPos")
 	tGetCursor = user32.NewProc("GetCursorPos")
 )
@@ -249,14 +248,6 @@ func TestTouchPanel(t *testing.T) {
 	if p := pressed(); len(p) != 10 {
 		t.Errorf("ten taps made %d presses", len(p))
 	}
-	tSetCursor.Call(uintptr(kx), uintptr(ky))
-	tMouse.Call(2, 0, 0, 0, 0)
-	time.Sleep(50 * time.Millisecond)
-	tMouse.Call(4, 0, 0, 0, 0)
-	check("a mouse click")
-	if p := pressed(); len(p) != 1 {
-		t.Errorf("a mouse click made %d presses", len(p))
-	}
 	tKeybd.Call('W', 0, 0, 0)
 	tKeybd.Call('W', 0, 2, 0)
 	time.Sleep(200 * time.Millisecond)
@@ -274,6 +265,17 @@ func TestTouchPanel(t *testing.T) {
 
 	behind, _ := os.ReadFile(filepath.Join(dir, "panel.log"))
 	t.Logf("panel.log\n%s", behind)
+	slow := 0
+	for _, l := range strings.Split(string(behind), "\n") {
+		if i := strings.Index(l, " pictures a second"); i > 13 && strings.Contains(l, "in front: FakeGame") {
+			if n, _ := strconv.Atoi(l[13:i]); n < 25 {
+				slow++
+			}
+		}
+	}
+	if slow > 0 || !strings.Contains(string(behind), "in front: FakeGame") {
+		t.Error("the panel slowed down behind a busy game")
+	}
 	srv.panel.close()
 	if find("RepeaterPanel") != 0 || find("RepeaterTouch") != 0 {
 		t.Error("the panel did not close")

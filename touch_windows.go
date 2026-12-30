@@ -253,7 +253,7 @@ func plog(f string, a ...any) {
 	}
 }
 
-const wmPost = 0x8000 + 1 // our own message: touches wait for the page
+const wmPost, wmAgain = 0x8000 + 1, 0x8000 + 2 // our own messages: touches wait for the page; make the web view again
 
 var panel struct {
 	url           string
@@ -264,7 +264,8 @@ var panel struct {
 	queue         []string
 	downs         atomic.Int64
 	ready         sync.Once
-	page          atomic.Bool
+	again         func() uintptr
+	tries         int
 }
 
 // panelProgram runs the panel if this program was started for that.
@@ -337,6 +338,9 @@ func panelMessage(h, msg, w, l uintptr) uintptr {
 				comCall(panel.view, 32, uintptr(unsafe.Pointer(syscall.StringToUTF16Ptr(s)))) // PostWebMessageAsJson
 			}
 		}
+		return 0
+	case wmAgain:
+		panel.again()
 		return 0
 	case 0x0010: // close
 		if panel.guard != 0 {
@@ -661,6 +665,11 @@ func startWebView(dll, folder string) error {
 	}))
 	control := ours("controller", idController, syscall.NewCallback(func(this, hr, c uintptr) uintptr {
 		plog("controller: %#x", uint32(hr))
+		if uint32(hr) == 0x800700AA && panel.tries < 30 { // the web view of the last panel is still closing
+			panel.tries++
+			time.AfterFunc(500*time.Millisecond, func() { pPostMessage.Call(panel.window, wmAgain, 0, 0) })
+			return 0
+		}
 		if int32(hr) < 0 || c == 0 {
 			return fatal("controller", hr)
 		}
@@ -687,7 +696,8 @@ func startWebView(dll, folder string) error {
 			return fatal("environment", hr)
 		}
 		comCall(env, 1)
-		if hr := comCall(env, 3, panel.window, control); int32(hr) < 0 {
+		panel.again = func() uintptr { return comCall(env, 3, panel.window, control) }
+		if hr := panel.again(); int32(hr) < 0 {
 			return fatal("window", hr)
 		}
 		return 0

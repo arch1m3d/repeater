@@ -82,6 +82,10 @@ func (p *touchPanel) open() error {
 		}
 		return errors.New(line)
 	case <-time.After(30 * time.Second):
+		if os.Getenv("REPEATER_PANEL_TEST") != "" {
+			b, _ := exec.Command("powershell", "-NoProfile", "-Command", "Get-CimInstance Win32_Process -Filter \"name='msedgewebview2.exe'\" | % { $_.CommandLine.Substring(0,[Math]::Min(900,$_.CommandLine.Length)) }").CombinedOutput()
+			fmt.Println("PROCS", string(b))
+		}
 		_ = cmd.Process.Kill()
 		return errors.New("The touch panel did not start in time. See panel.log in " + p.dir)
 	}
@@ -661,6 +665,7 @@ func startWebView(dll, folder string) error {
 		return 0
 	}))
 	control := ours("controller", idController, syscall.NewCallback(func(this, hr, c uintptr) uintptr {
+		plog("controller: %#x", uint32(hr))
 		if int32(hr) < 0 || c == 0 {
 			return fatal("controller", hr)
 		}
@@ -686,6 +691,7 @@ func startWebView(dll, folder string) error {
 		return 0
 	}))
 	environment := ours("environment", idEnvironment, syscall.NewCallback(func(this, hr, env uintptr) uintptr {
+		plog("environment: %#x", uint32(hr))
 		if int32(hr) < 0 || env == 0 {
 			return fatal("environment", hr)
 		}
@@ -695,7 +701,9 @@ func startWebView(dll, folder string) error {
 		}
 		return 0
 	}))
+	plog("starting")
 	hr, _, _ := create.Call(1, 0, uintptr(unsafe.Pointer(syscall.StringToUTF16Ptr(folder))), options, environment)
+	plog("started: %#x", uint32(hr))
 	if int32(hr) < 0 {
 		return fmt.Errorf("The touch panel could not start (%#x)", uint32(hr))
 	}

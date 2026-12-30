@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en" data-style="holo">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Repeater cockpit</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="display.css">
+<link rel="stylesheet" href="cockpit.css">
+</head>
+<body class="display" data-view="cockpit">
+<canvas id="c"></canvas>
+<p id="live" role="alert"></p>
+<p id="note">Loading the display</p>
+<aside id="systems" data-side="l" aria-label="Systems"></aside>
+<section id="deck" data-side="r" aria-label="Buttons">
+  <nav id="decks"></nav>
+  <div id="keys"></div>
+</section>
+<button id="dismiss" type="button" hidden>Dismiss</button>
+<div id="panel">
+  <label>Scene <select id="p-scene"></select></label>
+  <label>Alert flash <select id="p-flash"><option value="full">Whole screen</option><option value="soft">Gentle</option><option value="edge">Edges only</option></select></label>
+  <label class="chk"><input type="checkbox" id="p-sound"><span>Sound</span></label>
+  <label class="chk"><input type="checkbox" id="p-news"><span>Announcements</span></label>
+  <label class="chk"><input type="checkbox" id="p-hit"><span>Flash when hit</span></label>
+  <label class="chk"><input type="checkbox" id="p-fx"><span>Effects</span></label>
+  <label class="chk"><input type="checkbox" id="p-hide"><span>Hide balance</span></label>
+  <button class="btn" id="p-test" type="button">Test the alert</button>
+  <button class="btn" id="p-edit" type="button">Change buttons</button>
+  <a class="btn" id="p-back" href="/" hidden>Dashboard</a>
+  <button class="btn main" id="p-full" type="button">Full screen</button>
+</div>
+<div id="toasts" role="status"></div>
+<script type="module" src="cockpit.js"></script>
+</body>
+</html>

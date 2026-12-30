@@ -8,7 +8,7 @@ In a cockpit, a repeater is an instrument that shows a second copy of what the m
 
 > This project is unofficial and independent. It is neither endorsed nor supported by Roberts Space Industries or Cloud Imperium Games.
 
-## Two views
+## Three views
 
 **The passive display** is made to be looked at. It fills the screen and changes with what you do: flight, combat, landing, quantum travel, on foot. It shows when you heal, repair, refuel or lose a shield. The border flashes red when your ship is hit, and an incoming missile takes over everything.
 
@@ -18,13 +18,18 @@ In a cockpit, a repeater is an instrument that shows a second copy of what the m
 | ![Landing: height above ground, gear and doors](docs/images/display-landing.webp) | ![Quantum travel: destination and countdown](docs/images/display-quantum.webp) |
 | ![Flight: speed ring, altitude, shields and fuel](docs/images/display-flight.webp) | ![On foot, healing: heart rate, vitals and surroundings](docs/images/display-foot.webp) |
 
+**The cockpit** is for a long touch screen such as the Corsair Xeneon Edge: systems on the left, the live display in the middle, 20 buttons on the right that follow what you do.
+
+![The cockpit view in flight](docs/images/cockpit-flight.webp)
+![The cockpit view in quantum travel](docs/images/cockpit-quantum.webp)
+
 **The dashboard** is yours to build. Seven pages to start with, about 50 ready-made instruments, and buttons for the actions the game allows.
 
 | | |
 |---|---|
 | ![The Flight page of the dashboard](docs/images/dashboard-flight.webp) | ![The layout editor](docs/images/editor.webp) |
 
-Both run on phones and tablets in your home network too.
+All of them run on phones and tablets in your home network too.
 
 <p align="center"><img src="docs/images/phone-quantum.webp" width="260" alt="Quantum travel on a phone"> <img src="docs/images/phone-missile.webp" width="260" alt="Missile alert on a phone"></p>
 

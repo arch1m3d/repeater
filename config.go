@@ -32,6 +32,7 @@ type config struct {
 	Devices     []string `json:"devices,omitempty"` // SHA-256 of each paired device's token
 	OpenOnStart bool     `json:"openOnStart"`
 	OpenDisplay bool     `json:"openDisplay"`
+	OpenCockpit bool     `json:"openCockpit"`
 }
 
 type configStore struct {

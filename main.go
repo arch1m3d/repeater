@@ -23,7 +23,7 @@ import (
 	"time"
 )
 
-const version = "1.1.2"
+const version = "1.2.0"
 
 //go:embed all:web
 var webFiles embed.FS
@@ -130,6 +130,7 @@ func run(port int, data, protoDir, webDir string, demo, noOpen bool, fake, fakeP
 	fmt.Println()
 	fmt.Println("  Dashboard ", url)
 	fmt.Println("  Display   ", url+"display.html")
+	fmt.Println("  Cockpit   ", url+"cockpit.html")
 	fmt.Println("  Settings  ", data)
 	fmt.Println()
 	fmt.Println("Keep this window open while you play. Close it to stop.")
@@ -138,6 +139,9 @@ func run(port int, data, protoDir, webDir string, demo, noOpen bool, fake, fakeP
 	}
 	if !noOpen && cfg.get().OpenDisplay {
 		openBrowser(url + "display.html")
+	}
+	if !noOpen && cfg.get().OpenCockpit {
+		openBrowser(url + "cockpit.html")
 	}
 	if err := srv.serve(ctx, ln); !errors.Is(err, http.ErrServerClosed) {
 		return err

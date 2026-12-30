@@ -1,5 +1,6 @@
 // The passive display: full-screen scenes that follow the game. It only reads.
-// There is no code in this file that sends an action.
+// There is no code in this file that sends an action. The cockpit view (cockpit.js) draws the same
+// scenes between its two panels: they cover part of the picture, and L keeps the scenes out of it.
 
 import * as F from './fields.js';
 import { THEMES } from './defaults.js';
@@ -38,16 +39,20 @@ function glide(k, v, rate = 9) {
 
 // ---------------------------------------------------------------- drawing kit. All sizes are in u, 1/90 of a 16:9 screen's height.
 
-let W = 0, H = 0, u = 1, least = 0, tall = false, L = {};
-function resize() {
-  const w = innerWidth, h = innerHeight; let k = Math.min(devicePixelRatio || 1, 2);
+let W = 0, H = 0, VW = 0, u = 1, least = 0, tall = false, L = {};
+export const cockpit = document.body.dataset.view === 'cockpit';
+// what the panels of the cockpit view take from the left, right and bottom, in CSS pixels
+const taken = () => { const o = { l: 0, r: 0, b: 0 }; if (cockpit) for (const n of document.querySelectorAll('[data-side]')) { const x = n.offsetLeft, w = n.offsetWidth; if (!w) continue; if (w > innerWidth * .8) o.b = innerHeight - n.offsetTop; else if (n.dataset.side === 'l') o.l = x + w; else o.r = innerWidth - x; } return o; }; // offsets, because the panels slide in
+export function resize() {
+  const w = innerWidth, h = innerHeight, t = taken(); let k = Math.min(devicePixelRatio || 1, 2);
   k *= Math.min(1, Math.sqrt(2560 * 1440 / (w * h * k * k))); // more pixels than this only cost GPU time
-  W = cv.width = Math.max(1, Math.round(w * k)); H = cv.height = Math.max(1, Math.round(h * k)); tall = W < H * 1.05;
+  W = cv.width = Math.max(1, Math.round(w * k)); cv.height = Math.max(1, Math.round(h * k)); H = Math.max(1, cv.height - Math.round(t.b * k)); const x0 = t.l * k; VW = Math.max(1, W - x0 - t.r * k); tall = VW < H * 1.05;
   least = 9.5 * k; // on a phone, small text would otherwise shrink to nothing
-  u = tall ? Math.min(W / 90, H / 156) : Math.min(W / 160, H / 90);
+  u = tall ? Math.min(VW / 90, H / 156) : Math.min(VW / 160, H / 90);
   // stack: a phone held upright. The columns stay near the middle on a very wide screen.
-  const stack = tall && W < 125 * u, m = Math.max(5 * u, (W - 184 * u) / 2), col = tall ? W / 2 - 8 * u : 37 * u, yc = tall ? H - 68 * u : 21 * u;
-  L = { m, stack, col, xl: m, xr: W - m - col, yc, cx: W / 2, cy: tall ? yc / 2 + 4 * u : H * .485, b: H - (stack ? 24 : 14) * u };
+  const stack = tall && VW < 125 * u, side = Math.max((cockpit ? 3.5 : 5) * u, (VW - 184 * u) / 2), m = x0 + side, mr = x0 + VW - side, col = tall ? VW / 2 - 8 * u : 37 * u, yc = tall ? H - 68 * u : 21 * u;
+  L = { m, mr, stack, col, xl: m, xr: mr - col, hl: m, hr: mr - col, yc, cx: x0 + VW / 2, cy: tall ? yc / 2 + 4 * u : H * .485, b: H - (stack ? 24 : 14) * u };
+  document.documentElement.style.setProperty('--cx', L.cx / k + 'px');
 }
 addEventListener('resize', resize); resize();
 
@@ -78,11 +83,13 @@ function line(pts, color, w = .15) { cx.strokeStyle = color; cx.lineWidth = w * 
 function head(s, x, y, w) {
   cx.fillStyle = C.accent; cx.beginPath(); cx.moveTo(x + .5 * u, y - .8 * u); cx.lineTo(x + 1.2 * u, y - .8 * u); cx.lineTo(x + .7 * u, y + .8 * u); cx.lineTo(x, y + .8 * u); cx.fill();
   const m = cap(s, x + 2.2 * u, y + .1 * u, { fit: w - 3 * u, min: .85 }); const g = cx.createLinearGradient(x, 0, x + w, 0); g.addColorStop(0, rgba(C.accent, .5)); g.addColorStop(1, rgba(C.accent, 0));
-  if (m + 4 * u < w) line([[x + m + 3 * u, y], [x + w, y]], g, .12);
+  if (m + 4 * u < w) line([[x + m + 3 * u, y], [x + m + 3 * u + (w - m - 3 * u) * intro, y]], g, .12);
 }
+// A scene opens: rings fill, lines draw, the columns slide in. 0 to 1 within a second.
+let intro = 1, sceneAt = Date.now();
 // ring draws an arc in segments: the first part lit, the rest dim. Angles in turns, 0 at the top, clockwise.
 function ring(x, y, r, from, span, v, n, w, color, o = {}) {
-  const gap = o.gap ?? .3, step = span / n, on = Math.round(clamp(v, 0, 1) * n), a = t => (t - .25) * TAU;
+  const gap = o.gap ?? .3, step = span / n, on = Math.round(clamp(v, 0, 1) * n * intro), a = t => (t - .25) * TAU;
   const seg = (i0, i1) => { cx.beginPath(); for (let i = i0; i < i1; i++) { const s = a(from + step * (i + gap / 2)), e = a(from + step * (i + 1 - gap / 2)); cx.moveTo(x + r * Math.cos(s), y + r * Math.sin(s)); cx.arc(x, y, r, s, e, span < 0); } };
   cx.lineWidth = w * u; cx.strokeStyle = o.off || rgba(C.accent, .13); seg(on, n); cx.stroke();
   if (on > 0) { seg(0, on); cx.lineWidth = w * 2.4 * u; cx.strokeStyle = rgba(color, .13); cx.stroke(); cx.lineWidth = w * u; cx.strokeStyle = color; cx.stroke(); }
@@ -92,7 +99,7 @@ function meter(label, id, x, y, w, o = {}) {
   const d = fields.get(id), v = val(id), [lo, hi] = d ? [F.minOf(d, units), F.maxOf(d, v, units) ?? 100] : [0, 100];
   const s = d ? F.scalar(d, v, units) : undefined, p = glide('m' + id, s === undefined ? undefined : clamp((s - lo) / (hi - lo), 0, 1)) ?? 0, t = tone(id), col = ink(t === 'on' ? '' : t) || C.accent, n = Math.max(8, Math.round(w / (1.15 * u))), h = 1.7 * u;
   cap(label, x, y, { size: 1.5, c: C.dim }); txt(both(id), x + w, y, 2.2, { al: 'right', w: 700, c: ink(t === 'on' ? '' : t) || C.text });
-  const yy = y + 1.8 * u, sw = w / n, sk = .5 * u, on = Math.round(p * n);
+  const yy = y + 1.8 * u, sw = w / n, sk = .5 * u, on = Math.round(p * n * intro);
   for (const [a, b, c] of [[on, n, rgba(C.accent, .13)], [0, on, col]]) { cx.fillStyle = c; cx.beginPath(); for (let i = a; i < b; i++) { const q = x + i * sw; cx.moveTo(q + sk, yy); cx.lineTo(q + sw * .72 + sk, yy); cx.lineTo(q + sw * .72, yy + h); cx.lineTo(q, yy + h); } cx.fill(); }
   return y + (o.h || 7) * u;
 }
@@ -126,6 +133,27 @@ function terrain(climb, speed, alt) {
   for (let i = -24; i <= 24; i++) { cx.moveTo(L.cx + i * 2.4 * u, hz); cx.lineTo(L.cx + i * 26 * u, hz + 90 * u); }
   for (let i = 0; i < 18; i++) { const z = i + 1 - floor, y = hz + 62 * u / z; if (y < H + 5) { cx.moveTo(0, y); cx.lineTo(W, y); } }
   cx.stroke();
+}
+
+// nebula: soft clouds in the colours of the theme, painted once and moved slowly
+let cloud = null, cloudOf = '';
+function nebula(t) {
+  if (cloudOf !== C.accent + C.target + C.bg) {
+    cloudOf = C.accent + C.target + C.bg; cloud = document.createElement('canvas'); cloud.width = 384; cloud.height = 216; const g = cloud.getContext('2d'); g.globalCompositeOperation = 'lighter';
+    for (const [x, y, r, c, a] of [[70, 60, 120, C.accent, .13], [300, 150, 140, C.accent, .1], [230, 40, 90, C.target, .07], [130, 180, 100, C.target, .05], [350, 30, 80, C.accent, .08], [20, 190, 90, C.accent, .07]]) { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, rgba(c, a)); q.addColorStop(.5, rgba(c, a * .4)); q.addColorStop(1, rgba(c, 0)); g.fillStyle = q; g.fillRect(0, 0, 384, 216); }
+  }
+  const k = calm.matches ? 0 : t / 1000, z = 1.25, w = W * z, h = Math.max(H, W * .5) * z; cx.drawImage(cloud, -W * .125 + Math.sin(k / 23) * W * .1, -(h - H) / 2 + Math.cos(k / 31) * H * .1, w, h);
+}
+// orbit: slow marks around a ring, and a beam that sweeps inside it
+function orbit(x, y, r, t, c = C.accent, beam = 0) {
+  const k = calm.matches ? 0 : t / 1000; cx.lineDashOffset = -k * 1.2 * u; circle(x, y, r, rgba(c, .32), .14, [.35, 1.5]); cx.lineDashOffset = 0; cx.lineWidth = .38 * u;
+  for (const [v, s, a] of [[.09, .055, .75], [-.06, .03, .5]]) for (const o of [0, .5]) { const q = (k * v + o) * TAU; cx.strokeStyle = rgba(c, a * intro); cx.beginPath(); cx.arc(x, y, r * (v > 0 ? 1 : 1.035), q, q + s * TAU); cx.stroke(); }
+  if (beam && !calm.matches && cx.createConicGradient) { const g = cx.createConicGradient(k * 1.1 % TAU, x, y); g.addColorStop(0, rgba(c, 0)); g.addColorStop(.82, rgba(c, 0)); g.addColorStop(.995, rgba(c, beam)); g.addColorStop(1, rgba(c, 0)); cx.fillStyle = g; cx.beginPath(); cx.arc(x, y, r * .96, 0, TAU); cx.fill(); }
+}
+// tunnel: hoops that rush past during quantum travel
+function tunnel(k, t) {
+  if (k < .02) return; const q = calm.matches ? .4 : t / 1500;
+  for (let i = 0; i < 9; i++) { const p = (q + i / 9) % 1, r = 5 * u * Math.exp(p * 4), a = k * .55 * Math.sin(Math.PI * p); cx.strokeStyle = rgba(i % 3 ? C.accent : C.target, a); cx.lineWidth = (.1 + p * 1.1) * u; cx.beginPath(); for (let j = 0; j < 8; j++) { const w = (j / 8 + p * .12 + .0625) * TAU; j ? cx.lineTo(L.cx + r * 1.25 * Math.cos(w), L.cy + r * Math.sin(w)) : cx.moveTo(L.cx + r * 1.25 * Math.cos(w), L.cy + r * Math.sin(w)); } cx.closePath(); cx.stroke(); }
 }
 
 // ---------------------------------------------------------------- the ship and its shields
@@ -275,7 +303,7 @@ function drawFx(t, behind, above = 0) { // above: how much of the top the announ
   // the signs, in a row under the title, or out of the way of what is there
   const now = Date.now(), list = fx.chips.filter(c => c.until > now - 400), max = tall ? 2 : 3; fx.chips = list; const row = list.slice(-max), h = 4.2 * u, y = above ? (tall ? above * u : L.b - 6 * u) : L.stack ? 14 * u : 8.6 * u;
   const width = c => { const size = Math.max(2 * u, least); cx.font = `700 ${size}px Oxanium, sans-serif`; cx.letterSpacing = .1 * size + 'px'; const w = cx.measureText(c.text.toUpperCase()).width + (c.more ? cx.measureText(c.more).width + 1.6 * u : 0); cx.letterSpacing = '0px'; return w + 7.4 * u; };
-  const ws = row.map(width), most = Math.min(W - 6 * u, 80 * u); while (ws.length > 1 && ws.reduce((a, b) => a + b, 0) + (ws.length - 1) * 1.6 * u > most) { ws.shift(); row.shift(); } const total = ws.reduce((a, b) => a + b, 0) + (row.length - 1) * 1.6 * u; let x = L.cx - total / 2;
+  const ws = row.map(width), most = Math.min(VW - 6 * u, 80 * u); while (ws.length > 1 && ws.reduce((a, b) => a + b, 0) + (ws.length - 1) * 1.6 * u > most) { ws.shift(); row.shift(); } const total = ws.reduce((a, b) => a + b, 0) + (row.length - 1) * 1.6 * u; let x = L.cx - total / 2;
   row.forEach((c, i) => {
     c.t += dt; const a = Math.min(ease(c.t / .22), ease((c.until + 400 - now) / 400)), w = ws[i], cut = 1.2 * u, slide = calm.matches ? 0 : (1 - ease(c.t / .22)) * 2 * u; c.x = c.x === undefined || calm.matches ? x : c.x + (x - c.x) * (1 - Math.exp(-dt * 14)); const X = c.x, Y = y - slide; cx.save(); cx.globalAlpha = a;
     cx.beginPath(); cx.moveTo(X, Y); cx.lineTo(X + w - cut, Y); cx.lineTo(X + w, Y + cut); cx.lineTo(X + w, Y + h); cx.lineTo(X + cut, Y + h); cx.lineTo(X, Y + h - cut); cx.closePath(); cx.fillStyle = rgba(C.bg, .92); cx.fill(); cx.fillStyle = rgba(c.c, .16); cx.fill(); cx.strokeStyle = rgba(c.c, .8); cx.lineWidth = .18 * u; cx.stroke();
@@ -296,12 +324,13 @@ function speedNumber(x, y, size) {
 const S = {};
 S.flight = {
   title: () => raw(VS + 'flight.state.is_landed') ? 'Landed' : 'Flight',
-  back() { const c = glide('ca', F.climbAngle(frame || {}) ?? 0, 5), v = Math.min(raw(FI + 'speed') || 0, 3000), alt = raw(FI + 'altitude'); space(.004 + v / 30000, 0, 0); if (alt !== undefined) terrain(c, v, raw(FI + 'radar_altitude') || alt); },
+  back() { const c = glide('ca', F.climbAngle(frame || {}) ?? 0, 5), v = Math.min(raw(FI + 'speed') || 0, 3000), alt = raw(FI + 'altitude'); const b = glide('boosting', raw(FI + 'boost.engaged') ? 1 : 0, 5) || 0; space(.004 + v / 30000 + .1 * b, .07 * b, 0, b > .3 ? C.good : C.text); if (alt !== undefined) terrain(c, v, raw(FI + 'radar_altitude') || alt); },
   draw(t) {
     const x = L.cx, y = L.cy, r = 25 * u, v = val(FI + 'speed') || 0, name = raw(VS + 'name') || '';
     if (name !== topShip) { topShip = name; topSpeed = 300; } if (v < 5000) topSpeed = Math.max(topSpeed, Math.ceil(v * 1.05 / 100) * 100);
     const g = cx.createRadialGradient(x, y, 0, x, y, r * 1.15); g.addColorStop(0, rgba(C.bg, .92)); g.addColorStop(.85, rgba(C.bg, .7)); g.addColorStop(1, rgba(C.bg, 0)); cx.fillStyle = g; cx.beginPath(); cx.arc(x, y, r * 1.15, 0, TAU); cx.fill();
-    ring(x, y, r, -.36, .72, (glide('spd', v, 12) || 0) / topSpeed, 72, 3, C.accent); circle(x, y, r * 1.1, rgba(C.accent, .25), .1);
+    const bk = glide('boosting', raw(FI + 'boost.engaged') ? 1 : 0, 5) || 0; if (bk > .02) { const q = cx.createRadialGradient(x, y, r * .8, x, y, r * 1.5); q.addColorStop(0, rgba(C.good, 0)); q.addColorStop(.35, rgba(C.good, .3 * bk)); q.addColorStop(1, rgba(C.good, 0)); cx.fillStyle = q; cx.fillRect(x - r * 1.5, y - r * 1.5, r * 3, r * 3); }
+    ring(x, y, r, -.36, .72, (glide('spd', v, 12) || 0) / topSpeed, 72, 3 + bk, bk > .5 ? C.good : C.accent); orbit(x, y, r * 1.1, t, bk > .5 ? C.good : C.accent);
     ring(x, y, r * .87, -.36, .345, glide('boost', val(FI + 'boost.reserves')) || 0, 30, 1.1, ink(tone(FI + 'boost.reserves')) || C.good); ring(x, y, r * .87, .36, -.345, glide('h2', val(FI + 'hydrogen_fuel')) || 0, 30, 1.1, ink(tone(FI + 'hydrogen_fuel')) || C.good); if (rising('h2')) shine(x, y, r * .87, .36, -.345, val(FI + 'hydrogen_fuel') || 0, 1.1, t);
     speedNumber(x, y - 1.5 * u, 13); cap('Heading ' + course(), x, y - r * .55, { al: 'center', c: C.dim });
     cap('Boost', x - r * .58, y + r * .72, { al: 'center', size: 1.4, c: C.dim }); cap('Fuel', x + r * .58, y + r * .72, { al: 'center', size: 1.4, c: C.dim });
@@ -320,8 +349,8 @@ S.flight = {
 };
 S.combat = {
   title: () => 'Combat', back() { space(.012 + Math.min(raw(FI + 'speed') || 0, 2000) / 20000, 0); const g = cx.createRadialGradient(L.cx, L.cy, 0, L.cx, L.cy, 60 * u); g.addColorStop(0, rgba(C.accent, .1)); g.addColorStop(1, rgba(C.accent, 0)); cx.fillStyle = g; cx.fillRect(0, 0, W, H); },
-  draw() {
-    ship(L.cx, L.cy, 27 * u, true); txt(both(VS + 'health'), L.cx, L.cy + 3.4 * u, 6.4, { al: 'center', w: 700, f: 'Titillium', c: ink(tone(VS + 'health')) }); cap('Hull', L.cx, L.cy + 7.4 * u, { al: 'center', size: 1.4, c: C.dim });
+  draw(t) {
+    orbit(L.cx, L.cy, 27 * 1.13 * u, t, C.accent, .16); ship(L.cx, L.cy, 27 * u, true); txt(both(VS + 'health'), L.cx, L.cy + 3.4 * u, 6.4, { al: 'center', w: 700, f: 'Titillium', c: ink(tone(VS + 'health')) }); cap('Hull', L.cx, L.cy + 7.4 * u, { al: 'center', size: 1.4, c: C.dim });
     const x = L.xl, w = L.col, ws = raw('weapons.weapons') || []; head(raw('weapons.preset_name') || 'Weapons', x, L.yc, w); let y = L.yc + 5 * u;
     for (const g of ws.slice(0, 7)) { const c = !g.is_powered ? C.dim : g.ready_to_fire ? C.good : C.warn; cx.fillStyle = c; cx.beginPath(); cx.moveTo(x + .6 * u, y - 1.3 * u); cx.lineTo(x + 1.5 * u, y - 1.3 * u); cx.lineTo(x + .9 * u, y + 1.3 * u); cx.lineTo(x, y + 1.3 * u); cx.fill(); cx.globalAlpha *= g.contained_in_preset ? 1 : .5; txt(g.name, x + 3 * u, y - .1 * u, 2.1, { fit: w * .62 }); txt(!g.is_powered ? 'OFF' : g.ready_to_fire ? 'READY' : 'WAIT', x + w, y, 1.9, { al: 'right', w: 700, c }); if (!g.contained_in_preset) cx.globalAlpha /= .5; y += 4.4 * u; }
     if (!ws.length) txt('No weapon controls', x, y, 2.1, { c: C.dim }); if (ws.length > 7) txt(`and ${ws.length - 7} more`, x, y, 1.8, { c: C.dim });
@@ -332,22 +361,22 @@ S.combat = {
 };
 S.quantum = {
   title: () => ({ ALIGNING: 'Aligning', TRAVELING: 'Quantum travel', COOLDOWN: 'Drive cooling' }[raw(VS + 'quantum_travel.state')] || 'Quantum drive'),
-  back() { const go = raw(VS + 'quantum_travel.state') === 'TRAVELING', k = glide('warp', go ? 1 : 0, 2.2) || 0; const g = cx.createRadialGradient(L.cx, L.cy, 0, L.cx, L.cy, Math.max(W, H) * .6); g.addColorStop(0, rgba(C.accent, .1 + .2 * k)); g.addColorStop(.4, rgba(C.target, .07 * k)); g.addColorStop(1, rgba(C.accent, 0)); cx.fillStyle = g; cx.fillRect(0, 0, W, H); space(.01 + 1.1 * k, .4 * k, 0, k > .3 ? C.accent : C.text); },
+  back(t) { const go = raw(VS + 'quantum_travel.state') === 'TRAVELING', k = glide('warp', go ? 1 : 0, 2.2) || 0; const g = cx.createRadialGradient(L.cx, L.cy, 0, L.cx, L.cy, Math.max(W, H) * .6); g.addColorStop(0, rgba(C.accent, .1 + .2 * k)); g.addColorStop(.4, rgba(C.target, .07 * k)); g.addColorStop(1, rgba(C.accent, 0)); cx.fillStyle = g; cx.fillRect(0, 0, W, H); space(.01 + 1.1 * k, .4 * k, 0, k > .3 ? C.accent : C.text); tunnel(k, t); },
   draw(t) {
-    const q = raw(VS + 'quantum_travel') || {}, x = L.cx, y = L.cy, go = q.state === 'TRAVELING', dest = q.destination?.display_name || q.destination?.id, wd = Math.min(W * .86, 130 * u);
+    const q = raw(VS + 'quantum_travel') || {}, x = L.cx, y = L.cy, go = q.state === 'TRAVELING', dest = q.destination?.display_name || q.destination?.id, wd = Math.min(VW * .86, 130 * u);
     const g = cx.createRadialGradient(x, y, 0, x, y, 44 * u); g.addColorStop(0, rgba(C.bg, .82)); g.addColorStop(.6, rgba(C.bg, .5)); g.addColorStop(1, rgba(C.bg, 0)); cx.fillStyle = g; cx.fillRect(x - 50 * u, y - 50 * u, 100 * u, 100 * u);
     if (go) {
       cap('Destination', x, y - 27 * u, { al: 'center', size: 1.8, c: C.dim }); txt(dest || 'Unknown', x, y - 21 * u, 8, { al: 'center', w: 700, c: C.target, glow: 2.2, gc: C.target, fit: wd, min: .45 });
-      const e = val(VS + 'quantum_travel.eta_seconds'); cap(e === undefined ? 'Arriving' : 'Arrival in', x, y - 11 * u, { al: 'center', size: 2 }); if (e !== undefined) txt(F.duration(e), x, y + 2.5 * u, 25, { al: 'center', w: 700, glow: 3.5, fit: wd });
+      const e = val(VS + 'quantum_travel.eta_seconds'); cap(e === undefined ? 'Arriving' : 'Arrival in', x, y - 11 * u, { al: 'center', size: 2 }); if (e !== undefined) { const near = e <= 5 && !calm.matches, k = near ? Math.exp(-(Date.now() % 1000) / 220) : 0; txt(F.duration(e), x, y + 2.5 * u, 25 + 2.2 * k, { al: 'center', w: 700, glow: 3.5 + 3 * k, c: e <= 5 ? C.target : C.text, gc: e <= 5 ? C.target : C.accent, fit: wd * 1.1 }); }
       const rem = q.remaining_distance_m; if (rem !== undefined && (!trip || rem > trip.total)) trip = { total: rem, from: trip?.from || '' };
-      const p = glide('trip', trip && rem !== undefined ? 1 - rem / trip.total : 1, 6) ?? 0, bw = Math.min(W * .8, 110 * u), x0 = x - bw / 2, yy = y + 21 * u, n = 90;
+      const p = glide('trip', trip && rem !== undefined ? 1 - rem / trip.total : 1, 6) ?? 0, bw = Math.min(VW * .8, 110 * u), x0 = x - bw / 2, yy = y + 21 * u, n = 90;
       cx.fillStyle = rgba(C.accent, .16); cx.beginPath(); for (let i = Math.round(p * n); i < n; i++) cx.rect(x0 + i * bw / n, yy, bw / n * .6, 1.5 * u); cx.fill(); cx.fillStyle = C.accent; cx.beginPath(); for (let i = 0; i < Math.round(p * n); i++) cx.rect(x0 + i * bw / n, yy, bw / n * .6, 1.5 * u); cx.fill();
       const px = x0 + p * bw; cx.fillStyle = C.text; cx.shadowColor = C.accent; cx.shadowBlur = 2 * u; cx.beginPath(); cx.moveTo(px + 2 * u, yy + .75 * u); cx.lineTo(px - 1.4 * u, yy - 1.2 * u); cx.lineTo(px - .4 * u, yy + .75 * u); cx.lineTo(px - 1.4 * u, yy + 2.7 * u); cx.fill(); cx.shadowBlur = 0;
       const dw = txt(both(VS + 'quantum_travel.remaining_distance_m'), x, yy + (tall ? 11 : 5.6) * u, 4, { al: 'center', w: 700 }), side = tall ? bw / 2 - 2 * u : (bw - dw) / 2 - 3 * u; cap(trip?.from || 'Start', x0, yy + 5 * u, { size: 1.5, c: C.dim, fit: side }); cap(dest || '', x0 + bw, yy + 5 * u, { al: 'right', size: 1.5, c: C.target, fit: side });
       if (!tall) { txt(both(FI + 'speed'), x0, yy - 4 * u, 2.6, { w: 700 }); txt('Quantum fuel ' + both(FI + 'quantum_fuel'), x0 + bw, yy - 4 * u, 2.6, { al: 'right', w: 700, c: ink(tone(FI + 'quantum_fuel')) }); }
     } else {
       const s = glide('spool', q.spool_ratio) || 0, c = glide('cal', q.calibration_ratio) || 0, r = 25 * u, lock = c > .985 && s > .985, turn = calm.matches ? 0 : (1 - c) * (t / 9000 % 1);
-      ring(x, y, r, 0, 1, s, 100, 2.4, C.accent); ring(x, y, r * .86, turn, 1, c, 60, 1.6, lock ? C.good : C.target);
+      orbit(x, y, r * 1.12, t, lock ? C.good : C.accent, lock ? .2 : .1); ring(x, y, r, 0, 1, s, 100, 2.4, C.accent); ring(x, y, r * .86, turn, 1, c, 60, 1.6, lock ? C.good : C.target);
       for (let i = 0; i < 4; i++) { const a = (i / 4 + .125) * TAU, k = r * (1.42 - .3 * c); cx.save(); cx.translate(x + k * Math.cos(a), y + k * Math.sin(a)); cx.rotate(a + Math.PI); cx.strokeStyle = lock ? C.good : C.target; cx.lineWidth = .4 * u; cx.beginPath(); cx.moveTo(0, -2 * u); cx.lineTo(2.4 * u, 0); cx.lineTo(0, 2 * u); cx.stroke(); cx.restore(); }
       cap(lock ? 'Ready to jump' : q.state === 'ALIGNING' ? 'Aligning to' : q.state === 'COOLDOWN' ? 'Drive cooling' : 'Destination', x, y - 9 * u, { al: 'center', size: 1.8, c: lock ? C.good : C.dim }); txt(dest || (q.state === 'COOLDOWN' ? 'Stand by' : 'No route'), x, y - 2 * u, 6, { al: 'center', w: 700, c: dest ? C.target : C.dim, glow: dest ? 1.6 : 0, gc: C.target, fit: r * 1.44, min: .42 });
       txt(both(VS + 'quantum_travel.calibration_ratio'), x, y + 6.5 * u, 6, { al: 'center', w: 700 }); cap('Calibration', x, y + 11 * u, { al: 'center', size: 1.4, c: C.dim });
@@ -361,7 +390,7 @@ S.landing = {
   draw(t) {
     const x = L.cx, y = L.cy, rad = raw(FI + 'radar_altitude'), h = glide('rad', rad) ?? 0, v = raw(FI + 'vertical_speed_indicator') || 0, fast = v < -8 && h < 80, col = fast ? C.bad : v < -4 && h < 60 ? C.warn : C.accent, r = 25 * u, k = clamp(h / 200, 0, 1);
     const g = cx.createRadialGradient(x, y, 0, x, y, r * 1.2); g.addColorStop(0, rgba(C.bg, .9)); g.addColorStop(1, rgba(C.bg, 0)); cx.fillStyle = g; cx.fillRect(x - r * 1.3, y - r * 1.3, r * 2.6, r * 2.6);
-    ring(x, y, r, 0, 1, 1 - k, 96, 2.6, col); circle(x, y, r * .6, rgba(C.accent, .3), .15, [1, 1]); const q = r * (.6 + .32 * k);
+    orbit(x, y, r * 1.12, t, col); ring(x, y, r, 0, 1, 1 - k, 96, 2.6, col); circle(x, y, r * .6, rgba(C.accent, .3), .15, [1, 1]); const q = r * (.6 + .32 * k);
     for (let i = 0; i < 4; i++) { const a = (i / 4 + .125) * TAU, px = x + q * Math.cos(a), py = y + q * Math.sin(a), sx = Math.sign(Math.cos(a)), sy = Math.sign(Math.sin(a)); line([[px - sx * 4 * u, py], [px, py], [px, py - sy * 4 * u]], col, .45); }
     const [s, un] = show(FI + 'radar_altitude'); cap('Above ground', x, y - 14.8 * u, { al: 'center', c: C.dim }); txt(s, x, y - .5 * u, 13, { al: 'center', w: 700, glow: 1.8, gc: col, c: fast ? C.bad : C.text, fit: r * 1.15 }); cap(un, x, y + 8 * u, { al: 'center', size: 2 });
     head('Approach', L.xl, L.yc, L.col); let yy = L.yc + 5 * u; yy = pair(v < 0 ? 'Sinking' : 'Climbing', both(FI + 'vertical_speed_indicator'), L.xl, yy, L.col, fast ? C.bad : undefined); yy = pair('Speed', both(FI + 'speed'), L.xl, yy, L.col); yy = pair('Heading', course(), L.xl, yy, L.col); pair('Gravity', both('actor.vitals.gravity'), L.xl, yy, L.col);
@@ -376,14 +405,14 @@ S.foot = {
   draw(t) {
     const x = L.cx, y = tall ? L.cy : L.cy - 3.5 * u, r = 19.5 * u, bpm = raw('actor.vitals.heart_rate') || 0, tHr = tone('actor.vitals.heart_rate'), col = ink(tHr) || C.accent;
     const arcs = [['health', 'Health', -.24, .23], ['oxygen', 'Oxygen', .01, .23], ['hunger', 'Food', .26, .23], ['thirst', 'Water', .51, .23]]; // a quarter each
-    const cg = cx.createRadialGradient(x, y, 0, x, y, r * 1.1); cg.addColorStop(0, rgba(C.bg, .8)); cg.addColorStop(1, rgba(C.bg, 0)); cx.fillStyle = cg; cx.fillRect(x - r * 1.2, y - r * 1.2, r * 2.4, r * 2.4); circle(x, y, r * 1.12, rgba(C.accent, .2), .1);
+    const cg = cx.createRadialGradient(x, y, 0, x, y, r * 1.1); cg.addColorStop(0, rgba(C.bg, .8)); cg.addColorStop(1, rgba(C.bg, 0)); cx.fillStyle = cg; cx.fillRect(x - r * 1.2, y - r * 1.2, r * 2.4, r * 2.4); orbit(x, y, r * 1.14, t, col);
     for (const [k, l, a, s] of arcs) { const id = 'actor.vitals.' + k, d = fields.get(id), v = d ? F.scalar(d, val(id), units) : undefined, m = d ? F.maxOf(d, val(id), units) : 100; ring(x, y, r, a, s, glide('v' + k, v === undefined ? undefined : v / m) || 0, 24, 2.6, ink(tone(id)) || C.good); if (rising(k)) shine(x, y, r, a, s, (v || 0) / m, 2.6, t); const q = (a + s / 2 - .25) * TAU, right = Math.cos(q) > 0, al = right ? 'left' : 'right', px = x + (right ? 1 : -1) * r * .98, py = y + Math.sign(Math.sin(q)) * r * .86; txt(both(id), px, py - 1.2 * u, 3.6, { al, w: 700, c: ink(tone(id)) }); cap(l, px, py + 1.9 * u, { al, size: 1.4, c: C.dim }); }
     const pulse = Math.exp(-beat * 5); txt(bpm ? String(Math.round(bpm)) : F.NONE, x, y - 1.5 * u, 12 + (calm.matches ? 0 : .7 * pulse), { al: 'center', w: 700, glow: 1 + 2 * pulse, gc: col, c: ink(tHr) }); cap('Heart rate', x, y + 7.5 * u, { al: 'center', c: C.dim });
     // the trace is drawn from the heart rate; the game sends no waveform
     const wv = p => { const b = (c, w, h) => h * Math.exp(-(((p - c) / w) ** 2)); return b(.16, .03, .13) - b(.255, .011, .16) + b(.28, .013, 1) - b(.31, .013, .28) + b(.5, .05, .24); };
     const max = 600, step = bpm / 60 * dt; if (!ecg.length) for (let i = max; i > 0; i--) ecg.push(bpm ? wv(((beat - bpm / 60 / 120 * i) % 1 + 1) % 1) : 0); // starts full, not empty
     for (let i = 1; i <= 4; i++) ecg.push(bpm ? wv((beat + step * i / 4) % 1) : 0); beat = (beat + step) % 1; if (ecg.length > max) ecg.splice(0, ecg.length - max);
-    const ey = tall ? L.cy + 34 * u : L.b - 2.5 * u, ew = tall ? W - 10 * u : W - 2 * (L.xl + L.col + 6 * u), ex = x - ew / 2; cx.lineJoin = 'round'; const g = cx.createLinearGradient(ex, 0, ex + ew, 0); g.addColorStop(0, rgba(col, 0)); g.addColorStop(1, col); line(ecg.map((v, i) => [ex + ew - (ecg.length - i) / max * ew, ey - v * 6.5 * u]), g, .32);
+    const ey = tall ? L.cy + 34 * u : L.b - 2.5 * u, ew = tall ? VW - 10 * u : L.hr - L.hl - L.col - 12 * u, ex = x - ew / 2; cx.lineJoin = 'round'; const g = cx.createLinearGradient(ex, 0, ex + ew, 0); g.addColorStop(0, rgba(col, 0)); g.addColorStop(1, col); line(ecg.map((v, i) => [ex + ew - (ecg.length - i) / max * ew, ey - v * 6.5 * u]), g, .32);
     head('Surroundings', L.xl, L.yc, L.col); let yy = L.yc + 5 * u; for (const [l, id] of [['Air', 'actor.environment.breathable_atmosphere'], ['Outside', 'actor.environment.external_temperature'], ['Pressure', 'actor.vitals.pressure'], ['Gravity', 'actor.vitals.gravity'], ['Radiation', 'actor.environment.ambient_radiation_rate'], ['Body', 'actor.vitals.body_temperature']]) { const c = tone(id); yy = pair(l, both(id), L.xl, yy, L.col, ink(c === 'on' ? '' : c)); }
     head('Status', L.xr, L.yc, L.col); yy = L.yc + 5 * u; for (const [l, id] of [['Player', 'actor.state.player_name'], ['Balance', 'actor.state.uec_balance'], ['CrimeStat', 'actor.state.crime_stat'], ['Law', 'actor.state.location.jurisdiction.display_name'], ['Condition', 'actor.vitals.intoxication_level']]) { const c = tone(id); yy = pair(l, both(id), L.xr, yy, L.col, ink(c)); }
   },
@@ -394,27 +423,32 @@ S.standby = {
     const x = L.cx, y = L.cy, r = 25 * u, a = calm.matches ? 0 : t / 30000 % 1; ring(x, y, r, a, 1, .32, 90, 1.6, C.accent); ring(x, y, r * .88, -a * 1.6, -1, .18, 60, .8, C.target); circle(x, y, r * 1.12, rgba(C.accent, .2), .1);
     txt(new Date().toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' }), x, y - 1 * u, 12, { al: 'center', w: 700, glow: 2 }); cap(new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }), x, y + 8 * u, { al: 'center', size: 1.6, c: C.dim });
     const st = raw('game.state'); cap(frame ? (st === 'LOADING' ? 'Loading' : st === 'FRONT_END' ? 'Main menu' : 'Standing by') : ({ offline: 'Waiting for Star Citizen', passphrase: 'Passphrase needed', waiting: 'Connected', lost: 'Repeater is not running' }[status.state] || 'Connecting'), x, y + r * 1.32, { al: 'center', size: 2.6 });
-    if (!frame) wrap(status.state === 'offline' ? 'Open the dashboard for setup help or the demo flight.' : status.message || '', x, y + r * 1.32 + 5 * u, 2, Math.min(W * .8, 90 * u), 2, { al: 'center', c: C.dim });
+    if (!frame) wrap(status.state === 'offline' ? 'Open the dashboard for setup help or the demo flight.' : status.message || '', x, y + r * 1.32 + 5 * u, 2, Math.min(VW * .8, 90 * u), 2, { al: 'center', c: C.dim });
   },
 };
 
 // ---------------------------------------------------------------- what is always there
 
+let was = '', wasAt = 0;
+function decode(s) { // a new title is found letter by letter
+  if (s !== was) { was = s; wasAt = Date.now(); } const p = (Date.now() - wasAt) / 480; if (p >= 1 || calm.matches) return s;
+  return [...s].map((c, i) => c === ' ' || i / s.length < p ? c : 'AEHKNRSTXZ0145789'[Math.random() * 17 | 0]).join('');
+}
 function chrome(title) {
   const m = L.m, y = 6 * u, c = rgba(C.accent, .55), k = 5 * u, e = 2 * u, clock = new Date().toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' });
-  for (const [x, yy, sx, sy] of [[e, e, 1, 1], [W - e, e, -1, 1], [e, H - e, 1, -1], [W - e, H - e, -1, -1]]) line([[x + sx * k, yy], [x, yy], [x, yy + sy * k]], c, .25);
+  if (!cockpit) for (const [x, yy, sx, sy] of [[e, e, 1, 1], [W - e, e, -1, 1], [e, H - e, 1, -1], [W - e, H - e, -1, -1]]) line([[x + sx * k, yy], [x, yy], [x, yy + sy * k]], c, .25);
   if (!title) return;
-  const tw = cap(title, L.cx, y, { al: 'center', size: 2.4, sp: .35 }), wing = tall ? 7 : 9; for (const s of [-1, 1]) { const x = L.cx + s * (tw / 2 + 3 * u); line([[x, y], [x + s * wing * u, y], [x + s * (wing + 2) * u, y - 2 * u]], c, .2); }
+  const tw = cap(decode(title), L.cx, y, { al: 'center', size: 2.4, sp: .35 }), wing = tall ? 7 : 9; for (const s of [-1, 1]) { const x = L.cx + s * (tw / 2 + 3 * u); line([[x, y], [x + s * wing * u, y], [x + s * (wing + 2) * u, y - 2 * u]], c, .2); }
   const name = raw(VS + 'name') || (raw('actor.state.locomotion') === 'SEATED' ? raw('actor.state.seat_name') : ''), mk = raw(VS + 'manufacturer'), room = L.cx - tw / 2 - (wing + 7) * u - m;
-  if (L.stack) { if (name) txt(name, L.cx, y + 4.6 * u, 2.3, { al: 'center', c: C.dim, fit: W - 2 * m }); }
+  if (L.stack) { if (name) txt(name, L.cx, y + 4.6 * u, 2.3, { al: 'center', c: C.dim, fit: L.mr - m }); }
   else if (name) { txt(name, m, y + .4 * u, 2.7, { w: 700, fit: room }); if (mk) cap(mk, m, y + 4 * u, { size: 1.3, c: C.dim, fit: Math.min(room, L.cx - 42 * u - m) }); }
-  txt(clock, W - m, y + .4 * u, 2.7, { al: 'right', w: 700 }); if (!L.stack && status.demo) cap('Demo flight', W - m, y + 4 * u, { al: 'right', size: 1.3, c: C.warn });
+  txt(clock, L.mr, y + .4 * u, 2.7, { al: 'right', w: 700 }); if (!L.stack && status.demo) cap('Demo flight', L.mr, y + 4 * u, { al: 'right', size: 1.3, c: C.warn });
   // bottom: contract and place. Side by side, or one above the other on a phone
   const d = raw('actor.state.tracked_contract.details'), h = (raw('actor.state.location.hierarchy') || []).map(p => p.display_name || p.id), arm = raw('actor.state.location.armistice_zone'), has = d && d.title;
-  const by = H - 8.4 * u, aw = arm ? cap('Armistice zone', L.stack ? W - m : L.cx, by + (L.stack ? 1.9 : .4) * u, { al: L.stack ? 'right' : 'center', size: 1.6, c: C.good }) : 0, cy = L.stack ? by - 9 * u : by, all = W - 2 * m, half = L.stack ? all : arm ? (all - aw) / 2 - 3 * u : all * .6 - 2 * u, rest = L.stack ? all - (arm ? aw + 3 * u : 0) : arm ? half : all - half - 4 * u;
-  line([[m, (has ? cy : by) - 4.2 * u], [W - m, (has ? cy : by) - 4.2 * u]], rgba(C.accent, .2), .1);
+  const by = H - 8.4 * u, aw = arm ? cap('Armistice zone', L.stack ? L.mr : L.cx, by + (L.stack ? 1.9 : tall ? 1 : .4) * u, { al: L.stack ? 'right' : 'center', size: 1.6, c: C.good }) : 0, cy = L.stack ? by - 9 * u : by, all = L.mr - m, half = L.stack ? all : arm ? (all - aw) / 2 - 3 * u : all * .6 - 2 * u, rest = L.stack ? all - (arm ? aw + 3 * u : 0) : arm ? half : all - half - 4 * u;
+  line([[m, (has ? cy : by) - 4.2 * u], [L.mr, (has ? cy : by) - 4.2 * u]], rgba(C.accent, .2), .1);
   if (has) { const left = both('x.contractleft'), lw = left === F.NONE ? 0 : 17 * u, w = cap(d.title, m, cy - 1.6 * u, { size: 1.4, fit: half - lw }); if (lw) cap(left + ' left', m + w + 2 * u, cy - 1.6 * u, { size: 1.4, c: ink(tone('x.contractleft')) || C.text }); txt((d.objectives_total ? `${d.objectives_completed} of ${d.objectives_total}: ` : '') + (d.current_objective?.text || (d.objectives_total && d.objectives_completed >= d.objectives_total ? 'All objectives done' : '')), m, cy + 1.9 * u, 2.3, { w: 700, fit: half, min: .85 }); }
-  if (h.length) { const al = L.stack ? 'left' : 'right', x = L.stack ? m : W - m; cap(h.slice(0, -1).reverse().join(', ') || 'Location', x, by - 1.6 * u, { al, size: 1.4, c: C.dim, fit: rest }); txt(h[h.length - 1], x, by + 1.9 * u, 2.6, { al, w: 700, fit: rest, min: .8 }); }
+  if (h.length) { const al = L.stack ? 'left' : 'right', x = L.stack ? m : L.mr; cap(h.slice(0, -1).reverse().join(', ') || 'Location', x, by - 1.6 * u, { al, size: 1.4, c: C.dim, fit: rest }); txt(h[h.length - 1], x, by + 1.9 * u, 2.6, { al, w: 700, fit: rest, min: .8 }); }
 }
 
 // ---------------------------------------------------------------- announcements: short news, one at a time
@@ -439,7 +473,7 @@ function watchNews() {
 }
 function drawNews() {
   const n = news[0]; if (!n) return; n.t += dt; const D = 4.2, a = ease(Math.min(n.t / .35, (D - n.t) / .5)); if (n.t >= D) { news.shift(); return; }
-  const w = Math.min(W * .92, 72 * u), h = 13 * u, x = L.cx - w / 2, y = tall ? 12 * u : 11 * u, open = calm.matches ? 1 : ease(n.t / .35), c = n.c || C.accent; cx.save(); cx.globalAlpha = a; cx.beginPath(); cx.rect(L.cx - w / 2 * open, y - 2 * u, w * open, h + 4 * u); cx.clip();
+  const w = Math.min(VW * .92, 72 * u), h = 13 * u, x = L.cx - w / 2, y = tall ? 12 * u : 11 * u, open = calm.matches ? 1 : ease(n.t / .35), c = n.c || C.accent; cx.save(); cx.globalAlpha = a; cx.beginPath(); cx.rect(L.cx - w / 2 * open, y - 2 * u, w * open, h + 4 * u); cx.clip();
   const cut = 2.4 * u; cx.beginPath(); cx.moveTo(x, y); cx.lineTo(x + w - cut, y); cx.lineTo(x + w, y + cut); cx.lineTo(x + w, y + h); cx.lineTo(x + cut, y + h); cx.lineTo(x, y + h - cut); cx.closePath(); cx.fillStyle = rgba(C.bg, .93); cx.fill(); cx.fillStyle = rgba(c, .13); cx.fill(); cx.strokeStyle = rgba(c, .7); cx.lineWidth = .2 * u; cx.stroke(); cx.fillStyle = c; cx.fillRect(x, y, w * .16, .5 * u); cx.fillRect(x + w * .84, y + h - .5 * u, w * .16, .5 * u);
   cap(n.kicker, L.cx, y + 3.5 * u, { al: 'center', size: 1.7, c }); txt(n.text, L.cx, y + 8.3 * u, 4.6, { al: 'center', w: 700, fit: w - 8 * u, min: .55 }); cx.restore();
 }
@@ -493,16 +527,16 @@ function masterAlert(x, t) {
   if (opts.flash === 'full') { cx.fillStyle = rgba(c, .1 + .72 * wave); cx.fillRect(0, 0, W, H); } else if (opts.flash === 'soft') { cx.fillStyle = rgba(c, .14 + .12 * wave); cx.fillRect(0, 0, W, H); } edges(c, opts.flash === 'edge' ? .35 + .5 * wave : .55);
   const y = H * (tall ? .4 : .42), hh = 7 * u; stripes(0, hh, c, t); stripes(H - hh, hh, c, -t);
   const lit = opts.flash === 'full' ? wave : 0, fg = '#ffffff', k = 13 * u;
-  cap('Master alert', W / 2, hh + 7 * u, { al: 'center', size: 3.4, sp: .5, c: fg });
+  cap('Master alert', L.cx, hh + 7 * u, { al: 'center', size: 3.4, sp: .5, c: fg });
   // chevrons close in on the text from both sides
-  if (!tall) for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const p = calm.matches ? .7 : (Date.now() / 700 + i / 3) % 1, px = W / 2 + s * (W * .5 - 4 * u - p * W * .075 - i * 0), al = Math.sin(p * Math.PI); line([[px + s * 3 * u, y - 5 * u], [px, y], [px + s * 3 * u, y + 5 * u]], rgba(fg, .75 * al), .8); }
+  if (!tall) for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const p = calm.matches ? .7 : (Date.now() / 700 + i / 3) % 1, px = L.cx + s * (VW * .5 - 4 * u - p * VW * .075), al = Math.sin(p * Math.PI); line([[px + s * 3 * u, y - 5 * u], [px, y], [px + s * 3 * u, y + 5 * u]], rgba(fg, .75 * al), .8); }
   const words = a.text.toUpperCase().split(' '); let rows = [a.text.toUpperCase()]; if (words.length > 1 && (tall || a.text.length > 12)) { let b = 1, best = 1e9; for (let i = 1; i < words.length; i++) { const m = Math.max(words.slice(0, i).join(' ').length, words.slice(i).join(' ').length); if (m < best) { best = m; b = i; } } rows = [words.slice(0, b).join(' '), words.slice(b).join(' ')]; }
-  const size = rows.length > 1 ? 17 : 22; rows.forEach((r, i) => txt(r, W / 2, y + (i - (rows.length - 1) / 2) * size * u, size, { al: 'center', w: 700, sp: .04, c: fg, glow: 3 * (1 - lit), gc: c, fit: W * (tall ? .9 : .76), min: .3 }));
+  const size = rows.length > 1 ? 17 : 22; rows.forEach((r, i) => txt(r, L.cx, y + (i - (rows.length - 1) / 2) * size * u, size, { al: 'center', w: 700, sp: .04, c: fg, glow: 3 * (1 - lit), gc: c, fit: VW * (tall ? .9 : .76), min: .3 }));
   const misl = a.field.endsWith('annunciators.misl'), cells = misl ? [['Decoys', 'x.decoys'], ['Noise', 'x.noise'], ['Shields', VS + 'shields.level'], ['Hull', VS + 'health'], ['Speed', FI + 'speed']] : [[fields.get(a.field)?.name || '', a.field]];
-  const cw = Math.min((W - 8 * u) / cells.length, 27 * u), y2 = tall ? H * .66 : H * .755; cells.forEach(([l, id], i) => { const px = W / 2 + (i - (cells.length - 1) / 2) * cw; cx.fillStyle = rgba(C.bg, .62); cx.fillRect(px - cw / 2 + .6 * u, y2 - 6 * u, cw - 1.2 * u, 13 * u); txt(both(id), px, y2 - 1 * u, 6, { al: 'center', w: 700, c: fg, fit: cw - 4 * u }); cap(l, px, y2 + 4.3 * u, { al: 'center', size: 1.6, c: fg, fit: cw - 3 * u }); });
+  const cw = Math.min((VW - 8 * u) / cells.length, 27 * u), y2 = tall ? H * .66 : H * .755; cells.forEach(([l, id], i) => { const px = L.cx + (i - (cells.length - 1) / 2) * cw; cx.fillStyle = rgba(C.bg, .62); cx.fillRect(px - cw / 2 + .6 * u, y2 - 6 * u, cw - 1.2 * u, 13 * u); txt(both(id), px, y2 - 1 * u, 6, { al: 'center', w: 700, c: fg, fit: cw - 4 * u }); cap(l, px, y2 + 4.3 * u, { al: 'center', size: 1.6, c: fg, fit: cw - 3 * u }); });
 }
 function banners(list, t) {
-  list.slice(0, 3).forEach((x, i) => { const c = x.a.level === 'bad' ? C.bad : C.warn, w = Math.min(W * .9, 62 * u), h = 6 * u, X = L.cx - w / 2, Y = (tall ? 12 : 11.5) * u + i * 7 * u, a = ease((Date.now() - x.since) / 250), cut = 1.6 * u; cx.save(); cx.globalAlpha = a; cx.fillStyle = c; cx.beginPath(); cx.moveTo(X + cut, Y); cx.lineTo(X + w, Y); cx.lineTo(X + w - cut, Y + h); cx.lineTo(X, Y + h); cx.fill(); txt(x.a.text.toUpperCase(), L.cx, Y + h / 2 + .1 * u, 3, { al: 'center', w: 700, sp: .08, c: C.bg, fit: w - 6 * u, min: .55 }); cx.restore(); });
+  list.slice(0, 3).forEach((x, i) => { const c = x.a.level === 'bad' ? C.bad : C.warn, w = Math.min(VW * .9, 62 * u), h = 6 * u, X = L.cx - w / 2, Y = (tall ? 12 : 11.5) * u + i * 7 * u, a = ease((Date.now() - x.since) / 250), cut = 1.6 * u; cx.save(); cx.globalAlpha = a; cx.fillStyle = c; cx.beginPath(); cx.moveTo(X + cut, Y); cx.lineTo(X + w, Y); cx.lineTo(X + w - cut, Y + h); cx.lineTo(X, Y + h); cx.fill(); txt(x.a.text.toUpperCase(), L.cx, Y + h / 2 + .1 * u, 3, { al: 'center', w: 700, sp: .08, c: C.bg, fit: w - 6 * u, min: .55 }); cx.restore(); });
 }
 
 // ---------------------------------------------------------------- which scene
@@ -517,7 +551,7 @@ function wanted() {
 let scene = 'standby', from = null, mix = 1, want = 'standby', wantAt = 0;
 function pick() {
   const w = wanted(), now = Date.now(); if (w !== want) { want = w; wantAt = now; }
-  if (want !== scene && (now - wantAt > 700 || want === 'standby' || scene === 'standby' || opts.scene !== 'auto')) { from = scene; scene = want; mix = 0; }
+  if (want !== scene && (now - wantAt > 700 || want === 'standby' || scene === 'standby' || opts.scene !== 'auto')) { from = scene; scene = want; mix = 0; sceneAt = now; }
   mix = Math.min(1, mix + dt / (calm.matches ? .01 : .6)); if (mix >= 1) from = null;
 }
 
@@ -526,25 +560,32 @@ function pick() {
 let last = 0;
 function loop(t) {
   requestAnimationFrame(loop); if (t - last < 31) return; dt = Math.min(.1, (t - last) / 1000); last = t;
-  try { paint(t); } catch (e) { if (!loop.bad) { loop.bad = true; console.error(e); trouble(e.message); } }
+  try { paint(t); } catch (e) { for (let i = 0; i < 12; i++) cx.restore(); if (!loop.bad) { loop.bad = true; console.error(e); trouble(e.message); } }
 }
 let shown = false; // the full-screen alert
 function paint(t) {
-  pick(); runAlerts(); cx.globalAlpha = 1; cx.fillStyle = C.bg; cx.fillRect(0, 0, W, H);
+  pick(); runAlerts(); cx.globalAlpha = 1; cx.fillStyle = C.bg; cx.fillRect(0, 0, W, cv.height); nebula(t);
   const old = from && mix < .5, now = old ? from : scene, a = from ? Math.abs(mix * 2 - 1) : 1; cx.save(); cx.globalAlpha = ease(a);
   if (from && !calm.matches) { const k = old ? 1 + .05 * mix : .95 + .05 * ease(mix * 2 - 1); cx.translate(W / 2, H / 2); cx.scale(k, k); cx.translate(-W / 2, -H / 2); }
-  S[now].back(t); drawFx(t, true); S[now].draw(t); cx.restore();
-  const st = status.state === 'stale'; chrome(S[now].title()); if (st) { cx.fillStyle = rgba(C.bg, .6); cx.fillRect(0, 0, W, H); cap('No new data', W / 2, H / 2, { al: 'center', size: 4, c: C.warn }); }
+  if (strike > 0 && opts.hit && opts.fx && !calm.matches) cx.translate(Math.sin(t * .09) * strike * .8 * u, Math.cos(t * .11) * strike * .6 * u); // a hit shakes the picture
+  intro = old || calm.matches ? 1 : ease((Date.now() - sceneAt - 260) / 850); L.xl = L.hl - (1 - intro) * 9 * u; L.xr = L.hr + (1 - intro) * 9 * u;
+  S[now].back(t); drawFx(t, true); S[now].draw(t); cx.restore(); intro = 1; L.xl = L.hl; L.xr = L.hr;
+  const st = status.state === 'stale'; chrome(S[now].title()); if (st) { cx.fillStyle = rgba(C.bg, .6); cx.fillRect(0, 0, W, H); cap('No new data', L.cx, H / 2, { al: 'center', size: 4, c: C.warn }); }
   const n = (raw(VS + 'shields.faces') || []).length; for (let i = 0; i < 4; i++) { hits[i] = Math.max(0, hits[i] - dt * 1.8); if (hits[i] > .02) sideGlow(i, hits[i], n); }
   const list = [...active.values()].sort((p, q) => (q.a.level === 'bad') - (p.a.level === 'bad')), full = list.find(x => x.a.full && !x.dismissed), rest = list.filter(x => !x.a.full || x.dismissed); // a dismissed alert stays as a line at the top until it ends
   if (shown !== !!full) { shown = !!full; $('#dismiss').hidden = !shown; document.body.classList.toggle('alerted', shown); }
   if (!full && rest.some(x => x.a.level === 'bad' && !x.dismissed)) edges(C.bad, .3 + (calm.matches ? 0 : .12 * Math.sin(t / 500))); if (!full) drawFx(t, false, rest.length ? 13 + 7 * Math.min(3, rest.length) : news.length ? 27 : 0); if (!full && !rest.length) drawNews();
-  if (dead) { cx.fillStyle = rgba(C.bg, .7); cx.fillRect(0, 0, W, H); edges(C.bad, .5); txt(dead.type, W / 2, H * .46, 14, { al: 'center', w: 700, sp: .12, c: C.bad, glow: 3, gc: C.bad, fit: W * .8, min: .3 }); cap(dead.note, W / 2, H * .58, { al: 'center', size: 2.4, c: C.dim }); if (Date.now() > dead.until) dead = null; }
+  if (dead) { cx.fillStyle = rgba(C.bg, .7); cx.fillRect(0, 0, W, H); edges(C.bad, .5); txt(dead.type, L.cx, H * .46, 14, { al: 'center', w: 700, sp: .12, c: C.bad, glow: 3, gc: C.bad, fit: VW * .8, min: .3 }); cap(dead.note, L.cx, H * .58, { al: 'center', size: 2.4, c: C.dim }); if (Date.now() > dead.until) dead = null; }
   strike = Math.max(0, strike - dt / .6); if (strike > 0 && opts.hit && !full) hitBorder(ease(strike) * (calm.matches || opts.flash === 'soft' ? .45 : 1)); // the full alert is red already
   if (full) masterAlert(full, t); else banners(rest, t);
 }
 
 // ---------------------------------------------------------------- link to Repeater
+
+// what the cockpit view shares with the scenes: one connection, one picture of the game
+export const on = { frame: [], status: [], log: [], look: [] };
+const tell = (k, v) => { for (const f of on[k]) f(v); };
+export { frame, status, fields, units, opts, C, val, raw, both, show, tone, scene };
 
 const get = async p => { const r = await fetch('/api/' + p); if (!r.ok) throw Object.assign(new Error('Error ' + r.status), { status: r.status }); return r.json(); };
 async function loadLook() {
@@ -555,26 +596,27 @@ async function loadLook() {
 }
 function connect() {
   const es = new EventSource('/api/stream?hz=30');
-  es.addEventListener('status', e => { status = JSON.parse(e.data); });
+  es.addEventListener('status', e => { status = JSON.parse(e.data); tell('status'); });
   es.addEventListener('layout', () => loadLook().catch(() => {}));
-  es.addEventListener('noframe', () => { frame = null; lastFaces = null; lastShip = undefined; strike = 0; dead = null; forget(); news.length = 0; for (const k in seen) delete seen[k]; trail.length = 0; trip = null; });
+  es.addEventListener('noframe', () => { frame = null; lastFaces = null; lastShip = undefined; strike = 0; dead = null; forget(); news.length = 0; for (const k in seen) delete seen[k]; trail.length = 0; trip = null; tell('frame'); });
   es.addEventListener('frame', e => {
     frame = JSON.parse(e.data); frameAt = Date.now(); watchHits(); watchFx(); watchNews(); const a = raw(FI + 'altitude');
     if (!trail.length || frameAt - trail[trail.length - 1].t > 250) { trail.push({ t: frameAt, a: a === undefined ? null : a, g: raw(FI + 'g_meter.current') ?? null }); while (trail.length && frameAt - trail[0].t > 60000) trail.shift(); }
+    tell('frame');
   });
-  es.addEventListener('log', e => { const m = JSON.parse(e.data); if (m.history) return; for (const x of m.entries) { if (x.type === 'ACTOR_DOWNED') dead = { type: 'INCAPACITATED', note: 'Waiting for rescue', until: Date.now() + 12000 }; if (x.type === 'ACTOR_DEAD') dead = { type: 'KILLED', note: 'Regenerating', until: Date.now() + 45000 }; if (x.type === 'ACTOR_SPAWN' || x.type === 'ACTOR_RESPAWN') { dead = null; forget(); quietUntil = Date.now() + 3000; } } });
-  es.onerror = () => { frame = null; status = { state: 'lost', message: 'Start Repeater again to continue.' }; if (es.readyState === EventSource.CLOSED) { es.close(); setTimeout(start, 3000); } };
+  es.addEventListener('log', e => { const m = JSON.parse(e.data); tell('log', m); if (m.history) return; for (const x of m.entries) { if (x.type === 'ACTOR_DOWNED') dead = { type: 'INCAPACITATED', note: 'Waiting for rescue', until: Date.now() + 12000 }; if (x.type === 'ACTOR_DEAD') dead = { type: 'KILLED', note: 'Regenerating', until: Date.now() + 45000 }; if (x.type === 'ACTOR_SPAWN' || x.type === 'ACTOR_RESPAWN') { dead = null; forget(); quietUntil = Date.now() + 3000; } } });
+  es.onerror = () => { frame = null; status = { state: 'lost', message: 'Start Repeater again to continue.' }; tell('status'); tell('frame'); if (es.readyState === EventSource.CLOSED) { es.close(); setTimeout(start, 3000); } };
 }
 let running = false;
 async function start() {
   const key = new URLSearchParams(location.hash.slice(1)).get('pair'); // from the code on the game computer
   if (key) {
-    history.replaceState(null, '', '/display.html');
+    history.replaceState(null, '', location.pathname);
     try { await fetch('/api/pair', { method: 'POST', headers: { 'X-Repeater': '1', 'Content-Type': 'application/json' }, body: JSON.stringify({ key }) }); } catch { /* shown below */ }
   }
-  try { $('#p-back').hidden = (await get('me')).local; fields = F.buildCatalog(await get('schema')); await loadLook(); connect(); }
+  try { $('#p-back').hidden = (await get('me')).local; fields = F.buildCatalog(await get('schema')); await loadLook(); tell('look'); connect(); }
   catch (e) {
-    if (e.status === 401) { location.replace('/#next=display'); return; } // the pairing form is there, and it leads back here
+    if (e.status === 401) { location.replace('/#next=' + (cockpit ? 'cockpit' : 'display')); return; } // the pairing form is there, and it leads back here
     status = { state: 'lost', message: 'Start Repeater again to continue.' }; setTimeout(start, 4000); }
   if (!running) { running = true; $('#note').hidden = true; requestAnimationFrame(loop); }
 }
@@ -590,6 +632,7 @@ $('#p-test').onclick = e => { testUntil = Date.now() + 5000; e.target.blur(); };
 const full = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {}); if (!document.documentElement.requestFullscreen) $('#p-full').hidden = true; // iPhone
 $('#p-full').onclick = e => { full(); e.target.blur(); }; cv.ondblclick = full;
 document.addEventListener('fullscreenchange', () => { $('#p-full').textContent = document.fullscreenElement ? 'Leave full screen' : 'Full screen'; });
-let idle = 0; const wakeUi = () => { document.body.classList.remove('idle'); clearTimeout(idle); idle = setTimeout(() => document.body.classList.add('idle'), 2600); }; for (const e of ['pointermove', 'pointerdown', 'keydown']) addEventListener(e, wakeUi); wakeUi();
+let idle = 0; const wakeUi = e => { if (cockpit && e && e.target !== cv && !$('#panel').contains(e.target)) return; // the buttons beside the scenes do not call up the settings
+  document.body.classList.remove('idle'); clearTimeout(idle); idle = setTimeout(() => document.body.classList.add('idle'), 2600); }; for (const e of ['pointermove', 'pointerdown', 'keydown']) addEventListener(e, wakeUi); wakeUi();
 const stay = async () => { try { if (!document.hidden) await navigator.wakeLock?.request('screen'); } catch { /* not allowed here */ } }; document.addEventListener('visibilitychange', stay); stay();
 Promise.allSettled([document.fonts.load('700 20px Oxanium'), document.fonts.load('500 20px Oxanium'), document.fonts.load('700 20px Titillium')]).then(start);

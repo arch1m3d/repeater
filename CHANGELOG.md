@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.2.0
+
+New
+
+- **Cockpit view** for long touch screens, made for 2560 by 720 (Corsair Xeneon Edge). Systems on the left, the passive display in the middle, 20 touch buttons with icons on the right. Six sets of buttons that follow what you do; each button can be changed.
+- It opens on the long screen by itself where the browser allows it, or when Repeater starts.
+- Passive display: scenes draw themselves as they open, titles decode, marks orbit the rings, a tunnel of hoops during quantum travel, a pulse in the last five seconds, streaks and a green glow while boosting, a sweep in combat, soft clouds behind it all, and a short shake when the ship is hit.
+
+Fixed
+
+- A drawing error no longer smears the picture until the page is loaded again.
+
 ## 1.1.2
 
 - A logo for the program, the browser tab and the Home Screen.

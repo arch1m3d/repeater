@@ -481,7 +481,7 @@ func (s *server) getSetup(w http.ResponseWriter, r *http.Request) {
 	roots := gameRoots(c.GameFolder)
 	reply(w, map[string]any{ // the passphrase itself never leaves this process
 		"hasPassphrase": c.Passphrase != "", "addr": c.Addr, "gameFolder": c.GameFolder, "foundFolders": roots,
-		"lan": c.LAN, "lanActions": c.LANActions, "openOnStart": c.OpenOnStart, "openDisplay": c.OpenDisplay, "devices": len(c.Devices),
+		"lan": c.LAN, "lanActions": c.LANActions, "openOnStart": c.OpenOnStart, "openDisplay": c.OpenDisplay, "openCockpit": c.OpenCockpit, "devices": len(c.Devices),
 		"pairUrls": urls, "dataFolder": s.cfg.dir,
 	})
 }
@@ -491,6 +491,7 @@ func (s *server) putSetup(w http.ResponseWriter, r *http.Request) {
 		Passphrase, Addr, GameFolder *string
 		LAN, LANActions, OpenOnStart *bool
 		OpenDisplay                  *bool
+		OpenCockpit                  *bool
 	}
 	if !readBody(w, r, &in, 16<<10) {
 		return
@@ -532,6 +533,7 @@ func (s *server) putSetup(w http.ResponseWriter, r *http.Request) {
 		set(&c.LANActions, in.LANActions)
 		set(&c.OpenOnStart, in.OpenOnStart)
 		set(&c.OpenDisplay, in.OpenDisplay)
+		set(&c.OpenCockpit, in.OpenCockpit)
 		if c.LAN && c.PairKey == "" {
 			c.PairKey = newPairKey()
 		}

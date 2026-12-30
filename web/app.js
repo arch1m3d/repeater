@@ -340,7 +340,7 @@ function pairing() {
   if ($('.welcome.pair')) return;
   $('.welcome')?.remove();
   const box = el('div', 'welcome pair'), c = el('div'), i = el('input', 'inp'), l = el('div', 'line'), b = el('button', 'btn main', 'Pair this device'); box.append(c); b.type = 'button'; i.placeholder = 'Pairing key'; i.autocapitalize = 'none'; i.autocomplete = 'off'; i.spellcheck = false; i.setAttribute('aria-label', 'Pairing key');
-  const go = () => pair(i.value).then(() => hash.get('next') === 'display' ? location.replace('/display.html') : location.reload(), e => app.toast(e.message));
+  const go = () => pair(i.value).then(() => /^(display|cockpit)$/.test(hash.get('next')) ? location.replace(`/${hash.get('next')}.html`) : location.reload(), e => app.toast(e.message));
   b.onclick = go; i.onkeydown = e => { if (e.key === 'Enter') go(); };
   l.append(i, b); c.append(el('h1', '', 'Pair this device'), el('p', '', 'On the game computer, open Settings, Other devices, and scan the code there. Or type its pairing key.'), l); stage.append(box);
 }
@@ -351,6 +351,13 @@ app.showBar = showBar;
 $('#b-display').onclick = () => {
   if (!app.me.local) { location.href = '/display.html'; return; } // a phone has one window
   if (!window.open('/display.html', 'repeater-display', 'popup,width=1280,height=720')) app.toast('Your browser blocked the window. Allow pop-ups for this page.');
+};
+// The cockpit view belongs on a long touch screen. Where the browser may see all screens, it opens there and fills it.
+$('#b-cockpit').onclick = async () => {
+  if (!app.me.local) { location.href = '/cockpit.html'; return; }
+  let where = 'popup,width=1800,height=506';
+  try { const s = window.getScreenDetails && screen.isExtended && (await getScreenDetails()).screens.find(s => s.width / s.height > 3); if (s) where = `popup,fullscreen,left=${s.availLeft},top=${s.availTop},width=${s.availWidth},height=${s.availHeight}`; } catch { /* not allowed: a normal window */ }
+  if (!window.open('/cockpit.html', 'repeater-cockpit', where)) app.toast('Your browser blocked the window. Allow pop-ups for this page and click again.');
 };
 $('#b-bar').onclick = () => app.setDevice('bar', true);
 $('#b-full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {});

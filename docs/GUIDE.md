@@ -48,6 +48,22 @@ The full-screen alert pulses about once a second, well below the three flashes a
 
 The game sends levels and not events, so Repeater finds the effects by comparing: "Healing" is health that goes up. Very small changes, a new body after death and a change of ship are left out. With "reduce motion" set in Windows, nothing moves and only the signs and a soft light remain.
 
+## Cockpit view
+
+For a long touch screen such as the Corsair Xeneon Edge. **Cockpit** in the top bar opens it, also at `http://127.0.0.1:8742/cockpit.html`.
+
+1. Click **Cockpit**. The browser may ask to see your screens; if you allow it, the window opens on the long one.
+2. If it opens somewhere else, drag it to the long screen.
+3. Touch the middle of the screen and press **Full screen**.
+
+- **Buttons** come in six sets. The set changes when what you do changes. A set that you open by hand stays until then.
+- A lit button is on, stripes mean it is moving, a faint one is not offered by the game right now. **Hold** means press for a second.
+- **Change a button:** touch the pencil, touch the button, choose an action. "Original" brings the first one back. This is kept for this browser.
+- Settings for the scenes, the alert and the sound appear when you touch the middle.
+- Settings, Connection can open this view when Repeater starts.
+
+Windows moves the mouse and the keyboard to a screen you touch. If your keys stop working in the game after a touch, click into the game once.
+
 ## Buttons
 
 One press sends one action, and only one the game itself lists as allowed. Eject, self destruct and the other actions that are hard to undo need a press of just over a second.

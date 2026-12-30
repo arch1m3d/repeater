@@ -15,4 +15,4 @@ Repeater's own code is under the MIT licence. These parts are not:
 
 **What this means for you:** because the program contains material under RSI's terms, it may be used and shared only free of charge, for non-commercial Star Citizen projects. No paid versions, no advertising, no paywalls. The full texts are in `licenses/`.
 
-No game artwork, icons, logos or ship models are used. The interface and its drawings are original.
+Corsair and Xeneon are trademarks of Corsair, which has nothing to do with this project. No game artwork, icons, logos or ship models are used. The interface and its drawings are original.

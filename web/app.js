@@ -355,6 +355,7 @@ $('#b-display').onclick = () => {
 // The cockpit view belongs on a long touch screen. Where the browser may see all screens, it opens there and fills it.
 $('#b-cockpit').onclick = async () => {
   if (!app.me.local) { location.href = '/cockpit.html'; return; }
+  try { const r = await fetch('/api/panel', { method: 'POST', headers: { 'X-Repeater': '1', 'Content-Type': 'application/json' }, body: '{"on":true}' }); if (r.ok) return; app.toast((await r.json()).error + '. The cockpit opens as a normal window: touching it takes the keyboard from the game.'); } catch { /* the window below */ }
   let where = 'popup,width=1800,height=506';
   try { const s = window.getScreenDetails && screen.isExtended && (await getScreenDetails()).screens.find(s => s.width / s.height > 3); if (s) where = `popup,fullscreen,left=${s.availLeft},top=${s.availTop},width=${s.availWidth},height=${s.availHeight}`; } catch { /* not allowed: a normal window */ }
   if (!window.open('/cockpit.html', 'repeater-cockpit', where)) app.toast('Your browser blocked the window. Allow pop-ups for this page and click again.');

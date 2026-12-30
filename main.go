@@ -23,7 +23,7 @@ import (
 	"time"
 )
 
-const version = "1.2.0"
+const version = "1.2.1"
 
 //go:embed all:web
 var webFiles embed.FS
@@ -141,7 +141,12 @@ func run(port int, data, protoDir, webDir string, demo, noOpen bool, fake, fakeP
 		openBrowser(url + "display.html")
 	}
 	if !noOpen && cfg.get().OpenCockpit {
-		openBrowser(url + "cockpit.html")
+		go func() { // on the long touch screen if there is one, else as a page
+			if err := srv.panel.open(); err != nil {
+				fmt.Println(err.Error() + ". The cockpit opens in the browser.")
+				openBrowser(url + "cockpit.html")
+			}
+		}()
 	}
 	if err := srv.serve(ctx, ln); !errors.Is(err, http.ErrServerClosed) {
 		return err

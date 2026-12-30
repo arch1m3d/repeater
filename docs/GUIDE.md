@@ -50,19 +50,17 @@ The game sends levels and not events, so Repeater finds the effects by comparing
 
 ## Cockpit view
 
-For a long touch screen such as the Corsair Xeneon Edge. **Cockpit** in the top bar opens it, also at `http://127.0.0.1:8742/cockpit.html`.
+For a long touch screen such as the Corsair Xeneon Edge. Click **Cockpit** in the top bar. On Windows it opens on the long screen as a **touch panel**, and touching it does not take the keyboard or the mouse from the game.
 
-1. Click **Cockpit**. The browser may ask to see your screens; if you allow it, the window opens on the long one.
-2. If it opens somewhere else, drag it to the long screen.
-3. Touch the middle of the screen and press **Full screen**.
-
+- The screen must be at least three times as wide as high, and not your main one. Without such a screen the cockpit opens as a normal browser window, and touching that does take the focus.
+- The touch panel needs Microsoft Edge or Google Chrome.
+- To close it, touch the middle and press **Close panel**. It also closes with Repeater.
+- In the settings at the bottom, touch a list to go to its next entry.
 - **Buttons** come in six sets. The set changes when what you do changes. A set that you open by hand stays until then.
 - A lit button is on, stripes mean it is moving, a faint one is not offered by the game right now. **Hold** means press for a second.
-- **Change a button:** touch the pencil, touch the button, choose an action. "Original" brings the first one back. This is kept for this browser.
+- **Change a button:** touch the pencil, touch the button, choose an action. "Original" brings the first one back. The touch panel and your normal browser each keep their own.
 - Settings for the scenes, the alert and the sound appear when you touch the middle.
 - Settings, Connection can open this view when Repeater starts.
-
-Windows moves the mouse and the keyboard to a screen you touch. If your keys stop working in the game after a touch, click into the game once.
 
 ## Buttons
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.1
+
+- **Fixed: touching the cockpit took the keyboard from the game or minimised it.** On Windows the cockpit now opens as a touch panel: Repeater's own window takes the touches and never the focus. It also leaves the mouse pointer where it is.
+- The touch panel finds the long screen by itself, fills it, stays above the taskbar and closes together with Repeater. It uses Microsoft Edge or Google Chrome for the picture, with a profile of its own.
+
 ## 1.2.0
 
 New

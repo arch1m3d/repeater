@@ -44,6 +44,9 @@ type server struct {
 	lan      []*http.Server
 	lanAddrs []string
 	pairFail []time.Time
+	touch    touchHub
+	panel    *touchPanel
+
 	lanEpoch chan struct{} // closed when LAN access or pairing changes, to end remote streams
 }
 
@@ -78,6 +81,9 @@ func newServer(link *gameLink, cfg *configStore, layout *layoutStore, fields []f
 		s.link.setDemo(in.On)
 		reply(w, nil)
 	}))
+	s.panel = newTouchPanel("http://127.0.0.1:"+strconv.Itoa(port)+"/", cfg.dir, &s.touch)
+	s.mux.HandleFunc("GET /api/touch", localOnly(s.touches))
+	s.mux.HandleFunc("POST /api/panel", localOnly(s.panelSwitch))
 	s.mux.HandleFunc("POST /api/unpair", localOnly(func(w http.ResponseWriter, r *http.Request) {
 		if err := s.cfg.update(func(c *config) { c.Devices, c.PairKey = nil, newPairKey() }); err != nil {
 			fail(w, 500, "Could not save: "+err.Error())
